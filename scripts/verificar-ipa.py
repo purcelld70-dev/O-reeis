@@ -26,7 +26,7 @@ with ZipFile(archive) as ipa:
     assert executable in names
     with tempfile.TemporaryDirectory() as tmp:
         subprocess.run(["unzip", "-qq", str(archive), "-d", tmp], check=True)
-        subprocess.run(["lipo", "-verify_arch", "arm64", str(Path(tmp) / executable)], check=True)
+        subprocess.run(["lipo", str(Path(tmp) / executable), "-verify_arch", "arm64"], check=True)
         for file in (Path(tmp) / prefix).rglob("*"):
             if file.is_file() and "Mach-O" in subprocess.check_output(["file", "-b", str(file)], text=True):
                 loads = subprocess.check_output(["otool", "-l", str(file)], text=True)
