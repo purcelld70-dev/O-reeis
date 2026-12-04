@@ -1,0 +1,30 @@
+name: IPA sem assinatura
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Compilar para iPhone e iPad e verificar o IPA
+        run: bash scripts/ipa-sem-assinatura.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CMA-1-01.212.05-iOS-unsigned
+          path: build/CMA-1-01.212.05-unsigned.ipa
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30

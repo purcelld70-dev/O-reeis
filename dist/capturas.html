@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1013">
+<title>Vistoria do CADI · Caio Murder Adventure 1</title>
+<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./capturas.css">
+</head>
+<body class="archive-page">
+<header class="archive-top">
+  <span class="record">COLÉGIO ADVENTISTA DE ITABUNA</span>
+  <a class="archive-link" href="./">ABRIR JOGO</a>
+</header>
+<main class="archive-content">
+  <div class="archive-title">
+    <div><p class="eyebrow"><span></span> CMA 1 &nbsp; / &nbsp; REGISTRO VISUAL</p><h1>Vistoria do CADI</h1>
+    <p id="archive-summary">Explore a escola, o bosque e o pomar. As vistas marcadas como WebGL foram capturadas no navegador com os shaders do jogo. As demais foram renderizadas no Blender a partir dos cenários e personagens do jogo.</p></div>
+    <a class="archive-link archive-export" href="./capturas/FNAC1-vistoria.zip" download>BAIXAR TODAS</a>
+  </div>
+  <figure class="archive-hero">
+    <img id="hero-image" src="./capturas/36-fachada.jpg" alt="Fachada e entrada principal do CADI">
+    <figcaption>FACHADA E ACESSO PRINCIPAL</figcaption>
+  </figure>
+  <nav class="archive-filters" id="archive-filters" aria-label="Filtrar ambientes"></nav>
+  <div id="archive-count" role="status" class="archive-count"></div>
+  <div id="archive-grid" class="archive-grid"></div>
+</main>
+<dialog class="archive-full" id="archive-full" aria-labelledby="full-label">
+  <div class="full-bar"><h2 id="full-label"></h2><button id="close-full" aria-label="Fechar imagem">FECHAR</button></div>
+  <img id="full-image" alt="">
+  <div class="full-foot"><a id="full-download" download>BAIXAR IMAGEM</a></div>
+</dialog>
+<script type="module" src="./capturas.js"></script>
+</body>
+</html>

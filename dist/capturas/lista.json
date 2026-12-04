@@ -1,0 +1,356 @@
+[
+  {
+    "title": "Capela",
+    "group": "special",
+    "file": "01-chapel.jpg"
+  },
+  {
+    "title": "Quadra poliesportiva",
+    "group": "special",
+    "file": "02-court.jpg",
+    "source": "WebGL"
+  },
+  {
+    "title": "Parque infantil",
+    "group": "common",
+    "file": "03-park.jpg",
+    "source": "WebGL"
+  },
+  {
+    "title": "Pátio do intervalo",
+    "group": "common",
+    "file": "04-patio.jpg"
+  },
+  {
+    "title": "Cantina",
+    "group": "common",
+    "file": "05-canteen.jpg"
+  },
+  {
+    "title": "Cozinha",
+    "group": "special",
+    "file": "06-kitchen.jpg"
+  },
+  {
+    "title": "Sala 1A · ala oeste",
+    "group": "class",
+    "file": "07-w1a.jpg"
+  },
+  {
+    "title": "Sala 1B · ala oeste",
+    "group": "class",
+    "file": "08-w1b.jpg"
+  },
+  {
+    "title": "Sala 2A",
+    "group": "class",
+    "file": "09-w2a.jpg"
+  },
+  {
+    "title": "Sala 2B · nº 19",
+    "group": "class",
+    "file": "10-classroom.jpg"
+  },
+  {
+    "title": "Sala 9A",
+    "group": "class",
+    "file": "11-e9a.jpg"
+  },
+  {
+    "title": "Sala 9B",
+    "group": "class",
+    "file": "12-e9b.jpg"
+  },
+  {
+    "title": "Sala 1A · ala leste",
+    "group": "class",
+    "file": "13-e1a.jpg"
+  },
+  {
+    "title": "Sala 1B · ala leste",
+    "group": "class",
+    "file": "14-e1b.jpg"
+  },
+  {
+    "title": "Banheiro infantil",
+    "group": "bath",
+    "file": "15-bathKid.jpg"
+  },
+  {
+    "title": "Banheiro fundamental",
+    "group": "bath",
+    "file": "16-bathElem.jpg"
+  },
+  {
+    "title": "Banheiro do médio",
+    "group": "bath",
+    "file": "17-bathHigh.jpg"
+  },
+  {
+    "title": "Sala 3A",
+    "group": "class",
+    "file": "18-w3a.jpg"
+  },
+  {
+    "title": "Sala 3B",
+    "group": "class",
+    "file": "19-w3b.jpg"
+  },
+  {
+    "title": "Sala 4A",
+    "group": "class",
+    "file": "20-w4a.jpg"
+  },
+  {
+    "title": "Sala 4B",
+    "group": "class",
+    "file": "21-w4b.jpg"
+  },
+  {
+    "title": "Tesouraria",
+    "group": "admin",
+    "file": "22-treasury.jpg"
+  },
+  {
+    "title": "Secretaria",
+    "group": "admin",
+    "file": "23-secretary.jpg",
+    "source": "WebGL"
+  },
+  {
+    "title": "Sala da direção",
+    "group": "admin",
+    "file": "24-office.jpg"
+  },
+  {
+    "title": "Coordenação",
+    "group": "admin",
+    "file": "25-coord.jpg"
+  },
+  {
+    "title": "Orientação",
+    "group": "admin",
+    "file": "26-guidance.jpg"
+  },
+  {
+    "title": "Sala 7A",
+    "group": "class",
+    "file": "27-e7a.jpg"
+  },
+  {
+    "title": "Sala 7B · sala do Layan",
+    "group": "class",
+    "file": "28-layans.jpg"
+  },
+  {
+    "title": "Sala 8A",
+    "group": "class",
+    "file": "29-e8a.jpg"
+  },
+  {
+    "title": "Sala 8B",
+    "group": "class",
+    "file": "30-e8b.jpg"
+  },
+  {
+    "title": "Entrada principal",
+    "group": "hall",
+    "file": "31-entrada.jpg",
+    "source": "WebGL"
+  },
+  {
+    "title": "Corredor norte",
+    "group": "hall",
+    "file": "32-corredor-norte.jpg",
+    "source": "WebGL"
+  },
+  {
+    "title": "Corredor oeste",
+    "group": "hall",
+    "file": "33-corredor-oeste.jpg",
+    "source": "WebGL"
+  },
+  {
+    "title": "Corredor leste",
+    "group": "hall",
+    "file": "34-corredor-leste.jpg",
+    "source": "WebGL"
+  },
+  {
+    "title": "Corredor sul",
+    "group": "hall",
+    "file": "35-corredor-sul.jpg",
+    "source": "WebGL"
+  },
+  {
+    "title": "Fachada e acesso ao CADI",
+    "group": "outside",
+    "file": "36-fachada.jpg"
+  },
+  {
+    "title": "Cutscene · PL1",
+    "group": "cutscene",
+    "file": "37-extra-dialogo.jpg"
+  },
+  {
+    "title": "Cutscene · chegada do carro",
+    "group": "cutscene",
+    "file": "38-extra-chegada.jpg"
+  },
+  {
+    "title": "Cutscene · quadra",
+    "group": "cutscene",
+    "file": "39-extra-estudantes.jpg"
+  },
+  {
+    "title": "Sala 1A · mesa do professor e quadro de astronomia",
+    "group": "details",
+    "file": "40-detalhe-carteira.jpg"
+  },
+  {
+    "title": "Secretaria · arquivo e fichários",
+    "group": "details",
+    "file": "41-detalhe-arquivo.jpg"
+  },
+  {
+    "title": "Piso rompido junto ao pátio",
+    "group": "details",
+    "file": "42-detalhe-piso.jpg"
+  },
+  {
+    "title": "Armário danificado na ala sul",
+    "group": "details",
+    "file": "43-detalhe-armario.jpg"
+  },
+  {
+    "title": "Circuito de emergência do corredor norte",
+    "group": "details",
+    "file": "44-detalhe-luz.jpg"
+  },
+  {
+    "title": "Bosque do recreio",
+    "group": "common",
+    "file": "45-bosque.jpg",
+    "source": "WebGL"
+  },
+  {
+    "title": "Parque de aventura",
+    "group": "common",
+    "file": "46-aventura.jpg",
+    "source": "WebGL"
+  },
+  {
+    "title": "Pomar pedagógico",
+    "group": "common",
+    "file": "47-pomar.jpg",
+    "source": "WebGL"
+  },
+  {
+    "title": "Parque infantil · túnel e gangorras",
+    "group": "details",
+    "file": "48-detalhe-tunel.jpg",
+    "source": "WebGL"
+  },
+  {
+    "file": "49-armario.jpg",
+    "title": "Dentro do armário · vista pelas frestas",
+    "group": "details",
+    "source": "WebGL"
+  },
+  {
+    "file": "50-bote.jpg",
+    "title": "Caio · instante do bote",
+    "group": "details",
+    "source": "WebGL"
+  },
+  {
+    "file": "51-lama.jpg",
+    "title": "Parquinho · poça de lama",
+    "group": "common",
+    "source": "WebGL"
+  },
+  {
+    "file": "52-montes.jpg",
+    "title": "Parquinho · monte de terra",
+    "group": "common",
+    "source": "WebGL"
+  },
+  {
+    "file": "53-entrada-sala.jpg",
+    "title": "Entrada da sala 2B vista do corredor",
+    "group": "hall",
+    "source": "WebGL"
+  },
+  {
+    "title": "Secretaria · dobras do plástico sob a lanterna",
+    "file": "54-sacos-secretaria.jpg",
+    "group": "details",
+    "source": "WebGL"
+  },
+  {
+    "file": "55-entrada-luz.jpg",
+    "title": "Entrada principal · luz forte",
+    "group": "hall",
+    "source": "WebGL"
+  },
+  {
+    "file": "56-entrada-falha.jpg",
+    "title": "Entrada principal · queda de luz",
+    "group": "hall",
+    "source": "WebGL"
+  },
+  {
+    "file": "57-joystick.jpg",
+    "title": "Noite 2 · joystick e controles de toque",
+    "group": "details",
+    "source": "WebGL"
+  },
+  {
+    "file": "58-filmadora.jpg",
+    "title": "Visão noturna · visor Hi8 em tela cheia",
+    "group": "details",
+    "source": "WebGL"
+  },
+  {
+    "file": "59-caio-escala.jpg",
+    "title": "A fantasia de Caio ao lado do estudante",
+    "group": "cutscene",
+    "source": "WebGL"
+  },
+  {
+    "file": "60-guarda.jpg",
+    "title": "Delegacia · o inspetor",
+    "group": "cutscene",
+    "source": "WebGL"
+  },
+  {
+    "file": "61-arquibancada.jpg",
+    "title": "Quadra · cinco fileiras de arquibancadas",
+    "group": "special",
+    "source": "WebGL"
+  },
+  {
+    "file": "62-cadernos.jpg",
+    "title": "Sala 19 · cadernos da turma",
+    "group": "details",
+    "source": "WebGL"
+  },
+  {
+    "file": "63-banco.jpg",
+    "title": "Entrada · banco de madeira e aço",
+    "group": "details",
+    "source": "WebGL"
+  },
+  {
+    "file": "64-olhos.jpg",
+    "title": "Caio · olhos na esquina",
+    "group": "details",
+    "source": "WebGL"
+  },
+  {
+    "file": "65-trajes.jpg",
+    "title": "Caio · fantasia desgastada",
+    "group": "cutscene",
+    "source": "WebGL"
+  }
+]

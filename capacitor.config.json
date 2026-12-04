@@ -1,0 +1,9 @@
+{
+  "appId": "br.cadi.cma1",
+  "appName": "Caio Murder Adventure 1",
+  "webDir": "dist",
+  "ios": {
+    "contentInset": "never",
+    "preferredContentMode": "mobile"
+  }
+}

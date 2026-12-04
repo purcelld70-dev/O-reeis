@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070a0b">
+<meta name="description" content="Explore uma escola abandonada, documente as evidências e sobreviva às cinco noites no CADI.">
+<title>CMA 1 - 01.212.05</title>
+<link rel="stylesheet" href="./style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
+</head>
+<body>
+<main id="screen">
+  <div id="world" aria-label="Cenário do jogo"></div>
+  <div id="power-cut" aria-hidden="true"></div>
+  <div id="tape-image" hidden aria-hidden="true"><i></i></div>
+  <div id="vignette" aria-hidden="true"></div>
+  <div id="flash" aria-hidden="true"></div>
+
+  <section id="menu" class="menu">
+    <header class="menu-top"><span class="record">CADI&nbsp; / &nbsp;ITABUNA, BA</span><span class="menu-tag">ARQUIVO POLICIAL <i></i></span></header>
+    <div class="menu-content">
+      <div class="eyebrow"><span></span> CASO 019 &nbsp; / &nbsp; INQUÉRITO ABERTO</div>
+      <h1><span>CAIO MURDER</span><strong>ADVENTURE<span class="one">1</span></strong></h1>
+      <p class="tagline">Cinco noites. Uma escola. Nenhuma saída.</p>
+      <nav aria-label="Menu principal">
+        <button class="primary" id="new"><span class="play-icon" aria-hidden="true"></span> NOVO JOGO</button>
+        <button id="continue" hidden>CONTINUAR <span id="save-label"></span></button>
+        <button id="free-mode" hidden>LIVRE</button>
+        <button id="options">OPÇÕES</button>
+        <button id="credits">CRÉDITOS</button>
+      </nav>
+    </div>
+    <footer class="menu-bottom"><span id="keyboard-help"><kbd id="menu-move">W A S D</kbd> Mover <kbd id="menu-action">E</kbd> Interagir <kbd id="menu-light">F</kbd> Lanterna</span><span id="mobile-help">Joystick para andar · Deslize para olhar</span><a class="gallery-entry" href="./capturas.html">VISTORIA DO CADI</a></footer>
+  </section>
+
+  <section id="hud" hidden aria-label="Interface da noite">
+    <div class="hud-top">
+      <div id="night-label" class="plate"></div>
+      <button id="ir-toggle" aria-pressed="false" aria-label="Alternar filmadora de visão noturna"><kbd>N</kbd> FILMADORA</button><button id="pause" class="square" aria-label="Pausar"><span aria-hidden="true"></span></button>
+    </div>
+    <div id="tape-frame" hidden aria-label="Visor da filmadora">
+      <div class="tape-top"><span class="rec"><i></i> REC</span><time id="tape-clock">00:00:00</time><span class="cam-battery"><i><b id="tape-cells"></b></i><span id="tape-charge">100%</span></span></div>
+      <div class="tape-bottom"><span>HI8 · IR</span></div>
+    </div>
+    <div id="objective" class="objective" aria-live="polite"><small id="objective-progress">OBJETIVO ATUAL</small><div id="objective-text"></div><span id="objective-room"></span></div>
+    <div id="reticle" aria-hidden="true"></div>
+    <div id="hint" class="interaction" hidden></div>
+    <div id="toast" role="status" hidden></div>
+    <div class="vitals"><div id="stamina-wrap"><label for="stamina">RESPIRAÇÃO</label><progress id="stamina" max="100" value="100"></progress><button id="sprint-toggle" aria-pressed="false"><kbd>Shift</kbd> CORRER</button><span id="movement-status" hidden></span></div><div id="danger" hidden>CAIO AVISTOU VOCÊ</div></div>
+    <div class="map-block"><button id="map-toggle" aria-label="Abrir mapa da escola"><span>MAPA DO CADI</span><kbd>M</kbd></button><canvas id="map" width="252" height="252" aria-label="Mapa da escola com destino atual"></canvas><small id="where"></small></div>
+    <div id="office" hidden>
+      <div class="office-status"><span id="timer">05:00</span><div><label for="power">ENERGIA DA PORTA</label><progress id="power" max="100" value="100"></progress></div></div>
+      <div class="office-buttons"><button id="door-control"><kbd>Q</kbd> FECHAR PORTA</button><button id="camera-control"><kbd>V</kbd> CÂMERAS</button></div>
+      <div id="camera-list" hidden></div>
+      <div id="camera-label" hidden></div>
+    </div>
+    <div id="touch-controls">
+      <div id="walk-stick" role="group" aria-label="Joystick para andar"><span class="stick-knob"></span></div>
+      <div class="touch-actions"><button id="touch-run">CORRER</button><button data-action="jump">PULAR</button><button data-action="crouch">ABAIXAR</button><button data-action="light">LUZ</button><button data-action="photo">FOTO</button><button data-action="interact">AÇÃO</button></div>
+    </div>
+  </section>
+
+  <section id="cinema" hidden aria-label="Cena cinematográfica">
+    <div class="cinema-top">
+      <div class="cinema-id"><span class="record" id="scene-label"></span><span id="scene-count" aria-label="Progresso da cena"></span></div>
+      <button id="skip">PULAR CENA</button>
+    </div>
+    <div class="caption" aria-live="polite" aria-atomic="true">
+      <div class="caption-text"><span id="speaker"></span><p id="subtitle"></p></div>
+      <button id="next-line"><span id="next-text">AVANÇAR</span><kbd aria-hidden="true">ENTER</kbd></button>
+    </div>
+  </section>
+  <div id="modal" class="overlay" hidden>
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+      <div class="eyebrow"><span></span> <span id="dialog-kicker"></span></div>
+      <h2 id="dialog-title"></h2>
+      <div id="dialog-body"></div>
+      <div id="dialog-actions" class="dialog-actions"></div>
+    </section>
+  </div>
+  <section id="ending" hidden aria-label="Créditos finais"><div id="credit-roll"></div><div id="end-title" hidden><h1>Caio Murder<br>Adventure <em>1</em></h1><button id="replay" class="primary">REINICIAR</button><button id="end-menu">MENU PRINCIPAL</button></div></section>
+  <div id="fatal" role="alert" hidden></div>
+</main>
+<script type="module" src="./game.js"></script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+Texturas adaptadas de ambientCG (CC0 1.0 Universal):
+https://ambientcg.com/view?id=Concrete034
+https://ambientcg.com/view?id=Tiles074
+https://ambientcg.com/view?id=Metal032
+https://ambientcg.com/view?id=Bricks066
+https://ambientcg.com/view?id=Wood066
+
+Geometria de cabeça e mão derivada da malha HM08 base.obj, do MakeHuman Community.
+Essa malha foi explicitamente liberada em CC0 em setembro de 2020.
+Titulares à época: Data Collection AB, Joel Palmius e Jonas Hauquier.
+https://github.com/makehumancommunity/makehuman/blob/master/makehuman/data/3dobjs/base.obj
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Texturas de cerâmica, reboco quebrado e asfalto combinam mapas CC0 de ambientCG e o material Concrete Wall 007, do Poly Haven (CC0).
+https://polyhaven.com/a/concrete_wall_007
+
+Reboco do pórtico: Plastered Wall 04, Poly Haven (CC0). Cor, normal e oclusão/rugosidade compactadas para WebP.
+https://polyhaven.com/a/plastered_wall_04
+
+Madeira envernizada e metal de arquivo: Wood Table 001 e Metal Plate 02, Poly Haven (CC0).
+https://polyhaven.com/a/wood_table_001
+https://polyhaven.com/a/metal_plate_02
+As estampas do herbário do cacau, fases da Lua e elevação do colégio foram desenhadas para esta versão.
