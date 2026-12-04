@@ -26,7 +26,7 @@ done < <(find "$app" -type f -print0)
 find "$app" -depth -type d -name _CodeSignature -exec rm -rf {} +
 find "$app" -name embedded.mobileprovision -delete
 
-ipa="$out/CMA-1-01.212.05-unsigned.ipa"
+ipa="$out/CMA-1-01.212.06-unsigned.ipa"
 (cd "$stage" && /usr/bin/zip -qry game.ipa Payload)
 mv "$stage/game.ipa" "$ipa"
 python3 scripts/verificar-ipa.py "$ipa"

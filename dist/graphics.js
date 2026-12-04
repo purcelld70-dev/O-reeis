@@ -229,6 +229,7 @@ export function installGraphics(renderer,scene,camera,school,flashlight,lamps,is
     composer.addPass(renderPass);composer.addPass(bloom);composer.addPass(filmPass);composer.addPass(new OutputPass());
   }
   let mode,time=0,res=1,lastFrame=0,elapsed=0,frames=0;
+  let beamRefresh=0;const lastBeam=new T.Vector3(),lastAim=new T.Vector3();
   function resize(){
     renderer.setSize(innerWidth,innerHeight,false);
     if(composer){composer.setPixelRatio(res);composer.setSize(innerWidth,innerHeight);}
@@ -243,7 +244,8 @@ export function installGraphics(renderer,scene,camera,school,flashlight,lamps,is
     for(const lamp of practicals){lamp.shadow.autoUpdate=mode!=='low';lamp.shadow.needsUpdate=true;}
     renderer.setPixelRatio(res);
     renderer.shadowMap.enabled=true;
-    flashlight.castShadow=true;
+    flashlight.castShadow=true;flashlight.shadow.autoUpdate=mode!=='low';
+    flashlight.shadow.needsUpdate=true;beamRefresh=0;
     const side=mode==='low'?256:mode==='balanced'?512:768;
     for(const source of [flashlight,cinemaKey,...practicals]){
       if(source.shadow.mapSize.x!==side&&source.shadow.map){source.shadow.map.dispose();source.shadow.map=null;}
@@ -273,6 +275,12 @@ export function installGraphics(renderer,scene,camera,school,flashlight,lamps,is
     dust.visible=!cutscene&&!cctv&&mode!=='low';
     dust.position.set(view.position.x,0,view.position.z);dust.material.uniforms.time.value=time;
     view.getWorldDirection(aim);
+    if(mode==='low'&&flashlight.visible){
+      if(time>=beamRefresh||lastBeam.distanceToSquared(flashlight.position)>.028||lastAim.dot(aim)<.997){
+        flashlight.shadow.needsUpdate=true;beamRefresh=time+.10;
+        lastBeam.copy(flashlight.position);lastAim.copy(aim);
+      }
+    }else beamRefresh=0;
     const candidates=[];
     const inCourt=grid[Math.round(view.position.z/CELL)]?.[Math.round(view.position.x/CELL)]==='court';
     if(!cutscene)for(const lamp of powered){

@@ -1,6 +1,6 @@
 # Caio Murder Adventure 1
 
-**CMA 1 - 01.212.05** é um jogo independente de terror em primeira pessoa. Investigue o CADI durante cinco noites, reúna as evidências e sobreviva às aparições de Caio. A campanha tem modos Normal e Difícil, controles de toque e teclado e textos em português brasileiro e inglês.
+**CMA 1 - 01.212.06** é um jogo independente de terror em primeira pessoa. Investigue o CADI durante cinco noites, reúna as evidências e sobreviva às aparições de Caio. A campanha tem modos Normal e Difícil, controles de toque e teclado e textos em português brasileiro e inglês.
 
 [Jogar no navegador](https://five-nights-at-caio.dancingsun4.chatgpt.site/) · [Execuções do build de iOS](https://github.com/purcelld70-dev/O-reeis/actions/workflows/ios-unsigned.yml)
 
@@ -16,7 +16,7 @@ Os módulos JavaScript, as texturas, as fontes e a fantasia articulada de Caio e
 
 ## Baixar o IPA sem assinatura
 
-Abra **Actions → IPA sem assinatura**, escolha uma execução concluída e baixe **CMA-1-01.212.05-iOS-unsigned** em *Artifacts*. Extraia o ZIP para obter o IPA. O build de dispositivo atende a iPhone e iPad com iOS ou iPadOS 16.4 ou posterior. Para instalar em um aparelho comum, assine o IPA com um certificado e um perfil de provisionamento válidos.
+Abra **Actions → IPA sem assinatura**, escolha uma execução concluída e baixe **CMA-1-01.212.06-iOS-unsigned** em *Artifacts*. Extraia o ZIP para obter o IPA. O build de dispositivo atende a iPhone e iPad com iOS ou iPadOS 16.4 ou posterior. Para instalar em um aparelho comum, assine o IPA com um certificado e um perfil de provisionamento válidos.
 
 O workflow também pode ser executado manualmente em **Run workflow**. Para reproduzir em um Mac com Xcode 16, Node.js 22 e as ferramentas de linha de comando do Xcode, execute:
 

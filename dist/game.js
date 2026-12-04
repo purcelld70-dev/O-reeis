@@ -3,7 +3,7 @@ import {journals} from './journals.js';
 import {creditList,endingSequence} from './credits.js';
 import {setLanguage,language,tr} from './locale.js';
 import {newEncounter,encounterKind,apparitionSpot,powerFailure,cornerSighting} from './encounters.js';
-import {cameraBattery,moveCamcorder,tapeTime,infraredFilter} from './camcorder.js';
+import {tapeFault,cameraBattery,moveCamcorder,tapeTime,infraredFilter} from './camcorder.js';
 import {attachStick} from './touch-stick.js';
 import {buildWorld} from './world.js';
 import {enterLocker,tickLocker,lockerView,peekLocker} from './locker.js';
@@ -50,7 +50,30 @@ audio.settings(preference);
 let phase='menu',run=null,movie=null,modalKind='',death=null;
 let yaw=0,pitch=0,clock=0,toastTime=0,rafPrevious=0,mapClock=0;
 let firstFrame=true,drag=null,captureRequested=false,touchRun=false;
-let world,nav;
+let world,nav,loadingTrip=false,tripReady=false;
+const paint=()=>new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+const loadingTips=['O mapa marca a porta mais próxima do destino.','A filmadora e a lanterna usam baterias separadas.','Leia as anotações antes de escolher um caderno.'];
+function loadProgress(value,title){
+  const box=$('loading');box.hidden=false;
+  $('loading-title').textContent=title;
+  $('loading-progress').value=value;
+  $('loading-tip').textContent=loadingTips[Math.min(2,Math.floor(value/34))];
+}
+async function prepareTrip(resume){
+  if(loadingTrip)return;
+  loadingTrip=true;
+  try{
+    loadProgress(8,'A caminho do CADI');await paint();
+    const arrival=world.makeShot('arrival','');
+    world.render(eye,direction(),false,0,arrival,0);
+    loadProgress(48,'Preparando a entrada');await paint();
+    const [x,z]=spawn[1];world.makeShot('exterior','');
+    world.render(world.p(x,z,1.64),forward.set(0,0,-1),true,0,null);
+    loadProgress(100,'Entrada principal');await paint();
+    tripReady=true;resume();
+  }finally{loadingTrip=false;$('loading').hidden=true;}
+}
+
 const stick=attachStick($('walk-stick'),()=>phase==='play'&&!modalKind&&!run.hidden&&run.night!==4);
 const pos=new T.Vector3(),forward=new T.Vector3(),eye=new T.Vector3();
 const direction=()=>forward.set(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
@@ -191,7 +214,7 @@ function credits(){
   modal('credits','Créditos',creditList(),[['VOLTAR',closeModal,true]],'CAIO MURDER ADVENTURE 1');
 }
 function selectMode(){
-  modal('mode','Dificuldade','<p>No difícil, Caio aparece mais vezes e encurta a perseguição. Termine as cinco noites para desbloquear Livre.</p>',
+  modal('mode','Dificuldade','<p>No difícil, Caio aparece mais vezes e você tem menos tempo para fechar a porta da diretoria. Termine as cinco noites para desbloquear Livre.</p>',
     [['NORMAL',()=>startNew('normal'),true],['DIFÍCIL',()=>startNew('hard')],['VOLTAR',closeModal]]);
 }
 function startNew(selected='normal'){
@@ -208,6 +231,7 @@ function showMovie(id,onEnd){
 }
 function lineOfMovie(){
   const [set,speaker,words,length]=movie.source.lines[movie.line];
+  if(set==='arrival'&&!tripReady&&world.ready){void prepareTrip(lineOfMovie);return;}
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
     document.querySelector('.caption-text')?.animate?.([{opacity:.24},{opacity:1}],{duration:195});
   }
@@ -224,14 +248,15 @@ function lineOfMovie(){
   if(set==='mark')world.sync('wallPhoto',gateState());
 }
 function finishMovie(){
-  if(!movie)return;
+  if(!movie||loadingTrip&&!tripReady)return;
+  if(movie.id==='opening'&&!tripReady&&world.ready){void prepareTrip(finishMovie);return;}
   const end=movie.onEnd;movie=null;
   if('speechSynthesis' in window)speechSynthesis.cancel();
   setPhase('play');end();
   if(phase==='play'){world.enemy.visible=run.night===4;updateTape();redrawHUD();}
 }
 function nextMovieLine(){
-  if(!movie)return;
+  if(!movie||loadingTrip)return;
   if(++movie.line>=movie.source.lines.length)finishMovie();else lineOfMovie();
 }
 function checkpoint(n){if(mode!=='free')storage.write(saveKey,{night:n,mode});}
@@ -242,7 +267,7 @@ function beginNight(n,withWake=true){
   yaw=n===4||n===5?Math.PI:0;pitch=0;
   for(const l of world.hiding){l.open=false;l.occupied=false;l.closeAfter=0;l.leaf.rotation.y=l.rest||0;}
   run={
-    tape:{on:false,raised:false,lift:0,charge:100},encounter:newEncounter(n,true),night:n,step:0,elapsed:0,stamina:100,exhausted:false,crouch:false,flashlight:true,dy:0,height:1.64,
+    tape:{on:false,raised:false,lift:0,charge:100},encounter:newEncounter(n,true),night:n,step:0,elapsed:0,torchCharge:100,stamina:100,exhausted:false,crouch:false,flashlight:true,dy:0,height:1.64,
     stunned:0,hidden:null,door:false,power:100,doorCooldown:false,camera:-1,view:{travel:0,legCycle:0,vx:0,vz:0,side:0,blend:0,roll:0,fall:0,speed:0,fov:69,sprinting:false},
     ai:{x:ex*CELL,z:ez*CELL,angle:n===5?Math.PI:0,path:[],dest:null,state:n===4?'approach':'waiting',nav:0,
       grace:n===1?18:n===5?3.25:5,atGate:0,sequence:0,routing:null,local:[],speed:0},
@@ -252,6 +277,7 @@ function beginNight(n,withWake=true){
   if(n===2)snapshots.splice(0);
   setPhase('play');world.enemy.visible=n===4;updateTape();
   if(n===4){run.flashlight=false;run.ai.grace=7;}
+  updateTorch();$('photo-action').hidden=n!==2&&n!==3;
   world.sync(mode==='free'?'free':stage()?.[0],gateState());redrawHUD();blink();
   if(mode==='free'){showToast('Explore a escola livremente.',3.5);return;}
   if(n===2&&withWake){showMovie('wake2',()=>{showToast(touchScreen.matches?'Use FOTO para registrar pistas. Consulte as evidências no menu de pausa.':key('photo')+' · Fotografar       '+key('dossier')+' · Evidências',4);});}
@@ -443,7 +469,7 @@ function tickAI(dt,closed,elapsed=dt){
         (x,z)=>lineClear(pos.x,pos.z,x,z,closed)&&nav.clear(pos.x,pos.z,x,z,closed,true,run.height),
         (x,z,ex,ez)=>nav.clear(x,z,ex,ez,closed),(x,z)=>!lineClear(pos.x,pos.z,x,z,closed));
       if(path){
-        Object.assign(e,{phase:'corner',path,kind,age:0,hold:kind==='eyes'?.95:.63});
+        Object.assign(e,{phase:'corner',path,kind,age:0,hold:kind==='eyes'?.42:.27});
         a.state='sighting';a.x=path.x;a.z=path.z;
         world.enemy.visible=kind==='crossing';
         if(kind==='crossing'){world.enemy.position.set(path.x,groundY(path.x,path.z),path.z);world.enemy.rotation.y=Math.atan2(path.ex-path.x,path.ez-path.z);world.play(world.enemy,'Parado');audio.event('softStep');}
@@ -457,7 +483,7 @@ function tickAI(dt,closed,elapsed=dt){
     [a.x,a.z]=spot;a.angle=Math.atan2(pos.x-a.x,pos.z-a.z);
     a.speed=0;a.nav=0;a.local=[];a.routing=null;a.retry=0;
     e.phase='visible';e.kind=kind;e.age=0;
-    e.remaining=kind==='rush'?2.3+Math.random()*1.2:kind==='startle'?.85+Math.random()*.55:2.3+Math.random()*1.8;
+    e.remaining=kind==='rush'?.32:kind==='startle'?.24:kind==='wave'?.84:.52;
     a.state=kind==='rush'?'chase':'sighting';
     world.enemy.position.set(a.x,groundY(a.x,a.z),a.z);world.enemy.rotation.y=a.angle;world.enemy.visible=true;
     world.play(world.enemy,kind==='startle'?'Bote':kind==='wave'?'Acenando':'Parado',kind==='startle');
@@ -469,7 +495,7 @@ function tickAI(dt,closed,elapsed=dt){
   if(e.phase==='corner'){
     const {path,kind}=e,d=Math.hypot(pos.x-path.x,pos.z-path.z);
     if(d<4.8)e.hold=Math.min(e.hold,e.age);
-    const t=T.MathUtils.smoothstep(e.age,e.hold,e.hold+(kind==='eyes'?.64:1.06));
+    const t=T.MathUtils.smoothstep(e.age,e.hold,e.hold+(kind==='eyes'?.45:.61));
     const x=T.MathUtils.lerp(path.x,path.ex,t),z=T.MathUtils.lerp(path.z,path.ez,t);
     a.x=x;a.z=z;
     if(kind==='eyes'){
@@ -490,18 +516,18 @@ function tickAI(dt,closed,elapsed=dt){
     if(e.age>=e.blackout+.72){run.encounter=newEncounter(run.night);a.state='waiting';world.play(world.enemy,'Parado');audio.event('latch');}
     return;
   }
-  // A rush gives the player a wind-up; it ends when cover breaks the line of sight.
-  if(e.kind==='rush'&&e.age>.95&&!run.hidden){
+  // A rush is a brief apparition. Only the office defense can end an attempt.
+  if(e.kind==='rush'&&e.age<e.remaining&&!run.hidden){
     const x=a.x,z=a.z,angle=a.angle;
     if(zoneAt(a.x,a.z)!==zoneAt(pos.x,pos.z)||!nav.clear(a.x,a.z,pos.x,pos.z,closed,true,run.height))e.remaining=0;
-    else if(Math.hypot(pos.x-a.x,pos.z-a.z)<pursuit[run.night].reach){capture(false);return;}
+    else if(Math.hypot(pos.x-a.x,pos.z-a.z)<pursuit[run.night].reach)e.remaining=0;
     else{
       const moving=stepAI(a,[pos.x,pos.z],dt,pursuit[run.night].speed*(mode==='hard'?1.23:1),closed);
       animatePursuit(a,x,z,angle,moving,dt);
     }
   }
   if(e.age>=e.remaining||run.hidden){
-    e.phase='blackout';e.blackout=2.8+Math.random()*2.2;e.age=0;a.state='waiting';
+    world.enemy.visible=false;e.phase='blackout';e.blackout=1.35+Math.random()*.9;e.age=0;a.state='waiting';
     audio.mood(0);audio.event('breaker');
   }
 }
@@ -720,7 +746,7 @@ function mapInformation(large=false){
   return {pos,heading:yaw,goal:stage(),closed:gateState(),large};
 }
 function drawMap(){
-  if(!run||!map)return;
+  if(!run||!map||touchScreen.matches||run.hidden||run.camera>=0)return;
   const location=drawSchoolMap(map,mapInformation());
   $('where').textContent=run.hidden?'ESCONDIDO · '+location:'VOCÊ · '+location;
 }
@@ -746,7 +772,7 @@ function openMap(){
 function toggleTape(){
   if(phase!=='play'||modalKind||run.camera>=0)return;
   const tape=run.tape;
-  if(!tape.raised&&tape.charge<8){showToast('Bateria fraca. Aguarde a recarga da filmadora.');return;}
+  if(!tape.raised&&tape.charge<=0){showToast('A bateria da filmadora acabou.');return;}
   tape.raised=!tape.raised;audio.event('cameraGrip');updateTape();
 }
 function updateTape(){
@@ -754,8 +780,10 @@ function updateTape(){
   const frame=$('tape-frame');
   document.body.classList.toggle('tape-on',on);
   if(frame.hidden===on)frame.hidden=$('tape-image').hidden=!on;
-  const button=$('ir-toggle');button.disabled=run.camera>=0;
+  const button=$('ir-toggle');button.disabled=run.camera>=0||tape.charge<=0;
   if(button.getAttribute('aria-pressed')!==String(tape.raised))button.setAttribute('aria-pressed',String(tape.raised));
+  const fault=on?tape.fault||'':'';
+  if($('tape-image').dataset.fault!==fault)$('tape-image').dataset.fault=fault;
   if(on){
     const pct=Math.ceil(tape.charge),label=pct+'%';
     if($('tape-charge').textContent!==label){$('tape-charge').textContent=label;$('tape-cells').style.width=label;}
@@ -764,12 +792,19 @@ function updateTape(){
     if($('tape-clock').textContent!==time)$('tape-clock').textContent=time;
   }
 }
+function updateTorch(){
+  const pct=Math.ceil(run.torchCharge),status=$('torch-charge'),button=$('touch-light');
+  if(status.textContent!==pct+'%')status.textContent=pct+'%';
+  if(button.disabled!==(pct===0))button.disabled=pct===0;
+  const on=String(run.flashlight);
+  if(button.getAttribute('aria-pressed')!==on)button.setAttribute('aria-pressed',on);
+}
 function actions(name){
   if(phase!=='play'||modalKind)return;
   if(name==='nightVision'){toggleTape();return;}
   if(name==='photo'){photo();return;}
   if(name==='interact'){interact();return;}
-  if(name==='light'&&!run.hidden&&run.night!==4){useCue();run.flashlight=!run.flashlight;audio.event('button');return;}
+  if(name==='light'&&!run.hidden&&run.night!==4){if(run.torchCharge<=0){showToast('A bateria da lanterna acabou.');return;}useCue();run.flashlight=!run.flashlight;updateTorch();audio.event('button');return;}
   if(run.hidden||run.night===4||run.stunned>0)return;
   if(name==='jump'&&pos.y<=.002){useCue();run.dy=4.22;audio.event('step');}
   if(name==='crouch'){run.crouch=!run.crouch;if(run.crouch)showToast('Agachado · '+controlName('crouch')+' para levantar',1.25);}
@@ -788,7 +823,12 @@ function lookFallback(canvas){
     if(e.button===2){photo();return;}
     if(e.pointerType==='mouse'&&!captureRequested&&!document.pointerLockElement&&typeof canvas.requestPointerLock==='function'){
       captureRequested=true;
-      try{const requested=canvas.requestPointerLock();requested?.catch(()=>{});}catch{}
+      try{
+        const requested=canvas.requestPointerLock({unadjustedMovement:true});
+        requested?.catch(error=>{
+          if(error.name==='NotSupportedError'&&phase==='play'&&!modalKind)canvas.requestPointerLock()?.catch(()=>{});
+        });
+      }catch{}
     }
     if(!document.pointerLockElement&&!drag){
       drag={id:e.pointerId,x:e.clientX,y:e.clientY};
@@ -797,15 +837,23 @@ function lookFallback(canvas){
   });
   canvas.addEventListener('pointermove',e=>{
     if(document.pointerLockElement||drag?.id!==e.pointerId)return;
+    if(e.pointerType==='mouse'&&!(e.buttons&1)){drag=null;return;}
     moveView(e.clientX-drag.x,e.clientY-drag.y);drag.x=e.clientX;drag.y=e.clientY;
   });
   for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>{if(drag?.id===e.pointerId)drag=null;});
   canvas.addEventListener('contextmenu',e=>e.preventDefault());
 }
-document.addEventListener('mousemove',e=>{if(document.pointerLockElement)moveView(e.movementX,e.movementY);});
-document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement){keys.clear();captureRequested=false;}});
+let settlingLock=false;
+document.addEventListener('mousemove',e=>{
+  if(!world||document.pointerLockElement!==world.renderer.domElement)return;
+  if(settlingLock){settlingLock=false;return;}
+  const dx=e.movementX,dy=e.movementY;
+  if(!Number.isFinite(dx+dy)||Math.abs(dx)>Math.max(280,innerWidth*.45)||Math.abs(dy)>Math.max(220,innerHeight*.45))return;
+  moveView(dx,dy);
+});
+document.addEventListener('pointerlockchange',()=>{drag=null;settlingLock=!!document.pointerLockElement;if(!document.pointerLockElement){keys.clear();captureRequested=false;}});
 document.addEventListener('pointerlockerror',()=>{captureRequested=true;showToast('Arraste o mouse sobre o cenário para olhar.',3);});
-addEventListener('blur',()=>{if(run)run.view.vx=run.view.vz=0;keys.clear();touchRun=false;showSprintMode();});
+addEventListener('blur',()=>{drag=null;if(run)run.view.vx=run.view.vz=0;keys.clear();touchRun=false;showSprintMode();});
 addEventListener('keydown',e=>{
   if(awaitingBind){
     e.preventDefault();
@@ -852,7 +900,7 @@ $('replay').onclick=()=>startNew(mode);$('end-menu').onclick=menu;
 $('free-mode').onclick=()=>{if(storage.read(rewardKey)!==true)return;mode='free';audio.start();snapshots.splice(0);beginNight(1,false);};
 $('continue').onclick=()=>{const n=storage.read(saveKey)?.night;if(n>=1&&n<=5){mode=storage.read(saveKey)?.mode==='hard'?'hard':'normal';audio.start();beginNight(n);}};
 $('ir-toggle').onclick=toggleTape;
-$('map-toggle').onclick=openMap;
+$('map-toggle').onclick=openMap;$('touch-map').onclick=openMap;
 $('options').onclick=options;$('credits').onclick=credits;$('pause').onclick=pause;
 $('skip').onclick=finishMovie;$('next-line').onclick=nextMovieLine;
 $('door-control').onclick=toggleDoor;$('camera-control').onclick=toggleCameras;
@@ -889,8 +937,14 @@ function playTick(dt,elapsed=dt){
       moveCamcorder(run.tape,elapsed,motionPreference.matches);
       if(!wasOn&&run.tape.on)audio.event('signal');
     }
-    if(phase==='play'&&!modalKind&&cameraBattery(run.tape,elapsed)){audio.event('signal');showToast('Bateria esgotada. Filmadora recarregando.');}
+    if(phase==='play'&&!modalKind&&cameraBattery(run.tape,elapsed)){audio.event('signal');showToast('A bateria da filmadora acabou.');}
     if(phase!=='play')return;
+    tapeFault(run.tape,elapsed);
+    if(run.flashlight&&!run.hidden&&run.camera<0&&!run.tape.on&&run.encounter.light>.005){
+      run.torchCharge=Math.max(0,run.torchCharge-elapsed*100/360);
+      if(run.torchCharge===0){run.flashlight=false;showToast('A bateria da lanterna acabou.');}
+      updateTorch();
+    }
     hintTick();$('stamina').value=run.stamina;
     $('sprint-toggle').classList.toggle('is-running',run.view.sprinting);
     $('movement-status').textContent=run.view.sprinting?'CORRENDO':run.exhausted?'RECUPERANDO O FÔLEGO':run.crouch?'AGACHADO':'';
@@ -899,23 +953,21 @@ function playTick(dt,elapsed=dt){
     if(toastTime>0&&(toastTime-=dt)<=0)$('toast').hidden=true;
     mapClock-=dt;
   }
-  if(mapClock<=0||firstFrame){drawMap();mapClock=.11;}
+  if(mapClock<=0||firstFrame){drawMap();mapClock=.22;}
   const view=run.view,delta=modalKind?0:dt,blend=1-Math.exp(-delta*10);
   const gaitTarget=pos.y>.065?0:clamp(view.speed/2.9,0,1);
   view.blend+=(gaitTarget-view.blend)*blend;
   view.fall*=Math.exp(-delta*12.0);
   const cycle=view.travel*Math.PI*2;
   const strength=preference.cameraMotion*(run.crouch?.58:view.sprinting?1.19:1);
-  const sway=Math.sin(cycle)*.0135*view.blend*strength;
-  const bob=Math.sin(cycle*2-.42)*.013*view.blend*strength;
+  const bob=Math.sin(cycle*2-.42)*.007*view.blend*strength;
   const height=run.stunned>0?.97:run.height;
   const elevation=groundY(pos.x,pos.z);
   view.ground=view.ground===undefined?elevation:T.MathUtils.damp(view.ground,elevation,18,delta);
   view.ground=clamp(view.ground,elevation-.12,elevation+.12);
-  const active=eye.set(pos.x+Math.cos(yaw)*sway,view.ground+pos.y+height+bob-view.fall*preference.cameraMotion,pos.z-Math.sin(yaw)*sway);
-  const nod=Math.sin(cycle*2+.7)*.0077*view.blend*strength-view.fall*.075*preference.cameraMotion;
-  const angle=pitch+nod,look=forward.set(-Math.sin(yaw)*Math.cos(angle),Math.sin(angle),-Math.cos(yaw)*Math.cos(angle));
-  view.roll+=(Math.cos(cycle)*.0065*view.blend*strength-view.roll)*blend;
+  const active=eye.set(pos.x,view.ground+pos.y+height+bob-view.fall*preference.cameraMotion,pos.z);
+  const angle=pitch,look=forward.set(-Math.sin(yaw)*Math.cos(angle),Math.sin(angle),-Math.cos(yaw)*Math.cos(angle));
+  view.roll=0;
   view.fov+=((view.sprinting?71.4:run.crouch?67.9:69)-view.fov)*delta*4.6;
   const playerPose=run.hidden?null:{pos:elevation?new T.Vector3(pos.x,pos.y+elevation,pos.z):pos,face:yaw+Math.PI,motion:view.speed,step:view.legCycle,side:view.side,run:view.sprinting,
     lower:clamp(1.64-height,0,.57)*.76,air:clamp(pos.y,0,1),time:run.elapsed,stride:view.blend,roll:view.roll,fov:view.fov};
@@ -933,6 +985,7 @@ function frame(now){
   const dt=Math.min(.062,elapsed);
   rafPrevious=now;clock+=dt;
   requestAnimationFrame(frame);
+  if(document.hidden||loadingTrip||modalKind)return;
   if(phase==='ending'){creditsTick?.(elapsed);return;}
   if(phase==='menu'){audio.mood(0,true);return;}
   if(phase==='scene'&&movie){
@@ -944,9 +997,9 @@ function frame(now){
   }
   if(phase==='play'){playTick(dt,elapsed);firstFrame=false;return;}
   if(phase==='shock'&&death){
-    death.time+=dt;
+    death.time+=elapsed;
     const {time:t,from,gaze,axis}=death,enemy=world.enemy;
-    const brace=T.MathUtils.smoothstep(t,0,.29),lunge=T.MathUtils.smoothstep(t,.30,.57);
+    const brace=T.MathUtils.smoothstep(t,0,.10),lunge=T.MathUtils.smoothstep(t,.08,.21);
     const pull=death.locker?.46*lunge:0;
     const contact=Math.min(1.31,death.distance)+pull;
     const distance=T.MathUtils.lerp(death.distance,contact,lunge);
@@ -957,26 +1010,30 @@ function frame(now){
     eye.copy(from).addScaledVector(axis,pull);eye.y+=.036*brace-.085*lunge+.032*kick;
     const face=world.facePoint(enemy,facing);
     const desired=face.sub(eye).normalize(),startYaw=Math.atan2(gaze.x,gaze.z),targetYaw=Math.atan2(desired.x,desired.z);
-    const turn=T.MathUtils.smoothstep(t,0,.32);
+    const turn=T.MathUtils.smoothstep(t,0,.15);
     const horizontal=startYaw+Math.atan2(Math.sin(targetYaw-startYaw),Math.cos(targetYaw-startYaw))*turn;
     const tilt=T.MathUtils.lerp(Math.asin(clamp(gaze.y,-1,1)),Math.asin(clamp(desired.y,-1,1)),turn)+.025*kick;
     const look=forward.set(Math.sin(horizontal)*Math.cos(tilt),Math.sin(tilt),Math.cos(horizontal)*Math.cos(tilt));
-    if(!death.impact&&t>=.46){death.impact=true;audio.event('shock');}
+    if(!death.impact&&t>=.14){death.impact=true;audio.event('shock');}
     world.render(eye,look,true,dt,null,0,-1,1.55,null,true);
-    if(t>=1.63)deathScreen();
+    if(t>=.33){enemy.visible=false;world.render(eye,look,false,0,null);deathScreen();}
   }
 }
 
 adjustMenu();
 keysInMenu();
 try{
-  world=buildWorld($('world'),preference.quality);
+  loadProgress(1,'Preparando o CADI');
+  const assembled=buildWorld($('world'),preference.quality,value=>loadProgress(value,'Preparando o CADI'));
+  world=assembled?.then?await assembled:assembled;
+  if(world.ready){loadProgress(92,'Carregando o traje de Caio');await world.ready;loadProgress(100,'Preparando o CADI');await paint();}
+  $('loading').hidden=true;
   nav=makeNavigation(world.obstacles,caioRadius);
   world.renderer.toneMappingExposure=1.23*preference.brightness;
   lookFallback(world.renderer.domElement);
   requestAnimationFrame(frame);
 }catch(error){
-  console.error(error);
+  $('loading').hidden=true;console.error(error);
   $('fatal').hidden=false;
   $('fatal').textContent='O navegador não conseguiu iniciar o 3D. Use um navegador atualizado com WebGL 2 ativado.';
   $('new').disabled=true;$('continue').disabled=true;

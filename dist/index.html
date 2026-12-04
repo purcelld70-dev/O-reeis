@@ -13,7 +13,7 @@
 <main id="screen">
   <div id="world" aria-label="Cenário do jogo"></div>
   <div id="power-cut" aria-hidden="true"></div>
-  <div id="tape-image" hidden aria-hidden="true"><i></i></div>
+  <div id="tape-image" hidden aria-hidden="true"><i></i><b>SEM SINAL</b></div>
   <div id="vignette" aria-hidden="true"></div>
   <div id="flash" aria-hidden="true"></div>
 
@@ -37,7 +37,7 @@
   <section id="hud" hidden aria-label="Interface da noite">
     <div class="hud-top">
       <div id="night-label" class="plate"></div>
-      <button id="ir-toggle" aria-pressed="false" aria-label="Alternar filmadora de visão noturna"><kbd>N</kbd> FILMADORA</button><button id="pause" class="square" aria-label="Pausar"><span aria-hidden="true"></span></button>
+      <button id="touch-map" aria-label="Abrir mapa da escola">MAPA</button><button id="ir-toggle" aria-pressed="false" aria-label="Alternar filmadora de visão noturna"><kbd>N</kbd> FILMADORA</button><button id="pause" class="square" aria-label="Pausar"><span aria-hidden="true"></span></button>
     </div>
     <div id="tape-frame" hidden aria-label="Visor da filmadora">
       <div class="tape-top"><span class="rec"><i></i> REC</span><time id="tape-clock">00:00:00</time><span class="cam-battery"><i><b id="tape-cells"></b></i><span id="tape-charge">100%</span></span></div>
@@ -47,7 +47,7 @@
     <div id="reticle" aria-hidden="true"></div>
     <div id="hint" class="interaction" hidden></div>
     <div id="toast" role="status" hidden></div>
-    <div class="vitals"><div id="stamina-wrap"><label for="stamina">RESPIRAÇÃO</label><progress id="stamina" max="100" value="100"></progress><button id="sprint-toggle" aria-pressed="false"><kbd>Shift</kbd> CORRER</button><span id="movement-status" hidden></span></div><div id="danger" hidden>CAIO AVISTOU VOCÊ</div></div>
+    <div class="vitals"><div id="stamina-wrap"><div class="torch-status">LANTERNA <b id="torch-charge">100%</b></div><label for="stamina">RESPIRAÇÃO</label><progress id="stamina" max="100" value="100"></progress><button id="sprint-toggle" aria-pressed="false"><kbd>Shift</kbd> CORRER</button><span id="movement-status" hidden></span></div><div id="danger" hidden>CAIO AVISTOU VOCÊ</div></div>
     <div class="map-block"><button id="map-toggle" aria-label="Abrir mapa da escola"><span>MAPA DO CADI</span><kbd>M</kbd></button><canvas id="map" width="252" height="252" aria-label="Mapa da escola com destino atual"></canvas><small id="where"></small></div>
     <div id="office" hidden>
       <div class="office-status"><span id="timer">05:00</span><div><label for="power">ENERGIA DA PORTA</label><progress id="power" max="100" value="100"></progress></div></div>
@@ -57,7 +57,7 @@
     </div>
     <div id="touch-controls">
       <div id="walk-stick" role="group" aria-label="Joystick para andar"><span class="stick-knob"></span></div>
-      <div class="touch-actions"><button id="touch-run">CORRER</button><button data-action="jump">PULAR</button><button data-action="crouch">ABAIXAR</button><button data-action="light">LUZ</button><button data-action="photo">FOTO</button><button data-action="interact">AÇÃO</button></div>
+      <div class="touch-actions"><button id="touch-run">CORRER</button><button data-action="jump">PULAR</button><button data-action="crouch">ABAIXAR</button><button id="touch-light" data-action="light">LUZ</button><button id="photo-action" data-action="photo">FOTO</button><button data-action="interact">AÇÃO</button></div>
     </div>
   </section>
 
@@ -80,6 +80,7 @@
     </section>
   </div>
   <section id="ending" hidden aria-label="Créditos finais"><div id="credit-roll"></div><div id="end-title" hidden><h1>Caio Murder<br>Adventure <em>1</em></h1><button id="replay" class="primary">REINICIAR</button><button id="end-menu">MENU PRINCIPAL</button></div></section>
+  <section id="loading" aria-live="polite"><div><span>CADI &nbsp; / &nbsp; 019</span><h2 id="loading-title">Preparando o CADI</h2><progress id="loading-progress" max="100" value="0" aria-labelledby="loading-title"></progress><p id="loading-tip"></p></div></section>
   <div id="fatal" role="alert" hidden></div>
 </main>
 <script type="module" src="./game.js"></script>

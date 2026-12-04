@@ -1,3 +1,4 @@
+import {workstations,floorTraces,fieldTorch} from './campus-props.js';
 import * as T from 'three';
 import {tr} from './locale.js';
 import {nearbySurface} from './torch-meter.js';
@@ -80,11 +81,25 @@ surface(palette.structure,'spall',{bump:1.25,rough:.99});
 surface(palette.desk,'veneer',{bump:.48,rough:.86});
 for(const name of ['steel','lock','rust'])surface(palette[name],'rust',{metal:.56,bump:.84,rough:.94});
 
-export function buildWorld(container,quality='cinema'){
+export function buildWorld(container,quality='cinema',progress){
+  const assembly=assemble(container,quality);
+  if(!progress){let part=assembly.next();while(!part.done)part=assembly.next();return part.value;}
+  return (async()=>{
+    let part=assembly.next();
+    while(!part.done){
+      progress(part.value);
+      await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+      part=assembly.next();
+    }
+    return part.value;
+  })();
+}
+
+function* assemble(container,quality){
   const scene=new T.Scene();
   scene.background=new T.Color(0x090f12);
   scene.fog=new T.FogExp2(0x18252c,.017);
-  const renderer=new T.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:false,powerPreference:'high-performance'});
+  const renderer=new T.WebGLRenderer({antialias:quality!=='low',alpha:false,preserveDrawingBuffer:false,powerPreference:'high-performance'});
   renderer.setSize(innerWidth,innerHeight,false);
   renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.23;
   container.append(renderer.domElement);
@@ -98,17 +113,7 @@ export function buildWorld(container,quality='cinema'){
   const fill=new T.DirectionalLight(0x9db5c9,.13);fill.position.set(1,8,3);scene.add(fill);
   const flashlight=new T.SpotLight(0xe5e6d7,51,25,.40,.88,1.44);flashlight.name='Lanterna do policial';
   scene.add(flashlight,flashlight.target,camera);
-  const torch=new T.Group();torch.position.set(.252,-.235,-.456);camera.add(torch);
-  const rubber=shade(0x202625,{metalness:.16,roughness:.63}),collar=shade(0x374449,{metalness:.71,roughness:.3});
-  const barrel=new T.CylinderGeometry(.035,.041,.188,18);
-  const lensMaterial=new T.MeshPhysicalMaterial({color:0xa5b0a5,roughness:.19,metalness:.69,emissive:0xa7d4ea,emissiveIntensity:.3});
-  make(torch,barrel,rubber,0,0,.045,1,1,1).rotation.x=Math.PI/2;
-  const roundTorch=new T.CylinderGeometry(.052,.049,.053,20);
-  make(torch,roundTorch,collar,0,0,-.062,1,1,1).rotation.x=Math.PI/2;
-  const lensMesh=make(torch,new T.CylinderGeometry(.045,.045,.012,20),lensMaterial,0,0,-.091,1,1,1);
-  lensMesh.rotation.x=Math.PI/2;
-  for(const z of [-.011,.009,.048,.068,.091])make(torch,new T.TorusGeometry(.037,.0022,5,20),collar,0,0,z,1,1,1);
-  torch.traverse(o=>{o.castShadow=false;o.receiveShadow=false;});
+  const {root:torch,emitter:lensMesh,pose:poseTorch}=fieldTorch(camera,palette);
   const poseCamcorder=handheldCamcorder(camera);
   const lightOrigin=new T.Vector3();
   const spectralEyes=cornerEyes(scene);
@@ -151,6 +156,7 @@ export function buildWorld(container,quality='cinema'){
   const grassBlades=[],tilePatches=new Map();
   const soil=surface(shade(0x6d5842),'spall',{bump:.94,rough:1});
   for(let z=0;z<H;z++)for(let x=0;x<W;x++){
+    if(x===0&&z%6===0)yield 5+35*z/H;
     const zone=grid[z][x];if(!zone)continue;
     const xx=x*CELL,zz=z*CELL,open=openAir.has(zone),court=zone==='court';
     const roof=court?pitchDimensions.height:CEILING;
@@ -265,6 +271,7 @@ export function buildWorld(container,quality='cinema'){
   const blades=new T.BufferGeometry();
   blades.setAttribute('position',new T.Float32BufferAttribute(grassBlades,3));blades.computeVertexNormals();
   const weeds=new T.Mesh(blades,shade(0x526040,{side:T.DoubleSide}));weeds.name='Ervas entre os ladrilhos';weeds.receiveShadow=true;school.add(weeds);
+  yield 40;
   installWindows(school,windows);
   dressOpenAreas(school,obstacles);
   markCourt(school);
@@ -274,7 +281,7 @@ export function buildWorld(container,quality='cinema'){
     const local=palette[key].clone();local.emissive.setHex(color);local.emissiveIntensity=power;local.emissiveMap=local.map;standPalette[key]=local;
   }
   buildCourtStands(batch,standPalette,obstacles);
-  const glass=shade(0x405552,{roughness:.35,metalness:.36,emissive:0x254139,emissiveIntensity:.25});
+  yield 46;
   const studentPieces=studentSet(palette);
   function desk(x,z,w=1.22,d=.68,t=.87,chair=false){
     const v=p(x,z);
@@ -286,6 +293,15 @@ export function buildWorld(container,quality='cinema'){
     }
     batch(palette.desk,[v.x,t,v.z],[w,.052,d]);
     batch(palette.structure,[v.x,t-.031,v.z],[w-.011,.011,d-.01]);
+    if(w>1.6){
+      // Suspended file drawer, recessed pull and a modesty panel inside the desk footprint.
+      const side=w*.5-.29,front=z===30.86?-1:1;
+      batch(palette.structure,[v.x+side,t-.169,v.z],[.44,.256,d*.75]);
+      batch(palette.desk,[v.x+side,t-.161,v.z+front*d*.39],[.451,.207,.028]);
+      batch(palette.black,[v.x+side,t-.143,v.z+front*(d*.39+.016)],[.14,.026,.009]);
+      batch(palette.steel,[v.x+side,t-.134,v.z+front*(d*.39+.025)],[.117,.014,.016]);
+      batch(palette.structure,[v.x,t-.254,v.z-front*(d*.5-.08)],[w-.18,.378,.026]);
+    }
     for(const ax of [-1,1])for(const az of [-1,1])
       batch(palette.steel,[v.x+ax*(w*.5-.07),t*.50,v.z+az*(d*.5-.07)],[.043,t,.043]);
   }
@@ -372,9 +388,8 @@ export function buildWorld(container,quality='cinema'){
     [20,30.14,2.65,1.03,.91],[19.60,24.48,2.24,1.02,.89],[17.43,24.51,2.10,1.01,.88],[20.55,25.71,2.15,1.08,.88],
     [26,30.86,2.24,.98,.91],[30.55,9.73,.91,.67,.69],
   ])desk(...item);
-  for(const [x,z] of [[20,30.01],[25.77,30.80],[26.19,30.80]]){
-    const v=p(x,z);box(school,palette.black,v.x,1.2,v.z,.64,.48,.25);box(school,glass,v.x,1.21,v.z+.142,.54,.36,.02);box(school,palette.steel,v.x,.98,v.z,.31,.10,.30);
-  }
+  workstations(batch,p,palette);
+  floorTraces(school,p);
   const lockerFinish=surface(shade(0x79928d),'locker-enamel',{bump:.48,rough:.70,metal:.44});
   const ventMetal=lockerFinish.clone();
   ventMetal.emissive.setHex(0x20292b);ventMetal.emissiveIntensity=.56;
@@ -430,6 +445,7 @@ export function buildWorld(container,quality='cinema'){
     const mesh=pupilNotebook(entry);mesh.position.copy(p(...entry.at,entry.y));
     mesh.rotation.y=(i%3-1)*.24;mesh.visible=false;school.add(mesh);return mesh;
   });
+  yield 51;
   buildParkGround(school,parkCells,concreteYard);
   for(const {points,uv,floorMaterial} of outdoorFloorRuns.values()){
     const groundMesh=new T.BufferGeometry();
@@ -460,10 +476,12 @@ export function buildWorld(container,quality='cinema'){
   for(const [x,z,axis] of [[82.05,9.6,false],[45.18,7.25,true]]){
     fixtures.push({at:p(x,z,3.65),active:true,outdoor:true,axis,warm:true,fault:false,seed:0,color:0xffcf9e,power:54,hang:0,span:.82});
   }
+  yield 58;
   dressSchool(school,fixtures,obstacles);
   placeStoredBags(school,obstacles,hiding);
   const followSky=buildSky(scene),landscape=buildLandscape(scene),arrival=buildArrival(landscape);
   let doorsClosed={};
+  yield 65;
   const effects=installGraphics(renderer,scene,camera,school,flashlight,fixtures,
     (from,to)=>lineClear(from.x,from.z,to.x,to.z,doorsClosed));
   effects.quality(quality);
@@ -471,6 +489,7 @@ export function buildWorld(container,quality='cinema'){
   const portraitFill=new T.HemisphereLight(0xf3e7d9,0x829197,1.08);cast.add(portraitFill);
   const actors={};
   for(const name of ['PL1','PL2','Coronel','Professor','Ana Clara','Layan','Caio','Enzo','Kauã','Davi']){
+    yield 70+Object.keys(actors).length;
     actors[name]=createActor(name);cast.add(actors[name]);
   }
   for(const name of ['Layan','Ana Clara']){
@@ -510,6 +529,7 @@ export function buildWorld(container,quality='cinema'){
     if(i!==3)box(circus,i%2?canvasRed:palette.white,x,1.16,z,2.53,2.32,.11,-a+Math.PI/2);
   }
   box(circus,palette.desk,0,.26,-1.75,2.4,.51,1.23);
+  yield 84;
   enrichCutscenes(dressing);
   const ball=orb(cast,palette.white,0,.14,0,.13,.13,.13);ball.visible=false;
   const enemy=new T.Group();scene.add(enemy);
@@ -611,7 +631,7 @@ export function buildWorld(container,quality='cinema'){
     }
     useProgress=Math.max(0,useProgress-dt*3.1);
     const reach=Math.sin(useProgress*Math.PI);
-    torch.rotation.x=-reach*.16;torch.position.y=-.235-.035*reach;
+    poseTorch(reach);
     poseCamcorder(!shot&&!attack&&securityIndex<0?tapeLift:0);
     cast.visible=!!shot;
     playerBody.visible=!!viewBody&&securityIndex<0&&!shot;
@@ -635,7 +655,7 @@ export function buildWorld(container,quality='cinema'){
     scene.fog.density=shot?.campus?.010:shot?.019:securityIndex>=0?.032:garden?.012:.023;
     flashlight.visible=(lit||infrared)&&!shot&&securityIndex<0&&voltageLevel>.005;
     torch.visible=!!viewBody&&lit&&!infrared&&tapeLift<.03&&!shot&&securityIndex<0;
-    lensMaterial.emissiveIntensity=torch.visible?1.1:0;
+
     if(shot){
       const from=shot.from.clone(),to=shot.to.clone();
       const progress=T.MathUtils.smoothstep(t,0,7.6);
@@ -806,5 +826,10 @@ export function buildWorld(container,quality='cinema'){
     for(const name of Object.keys(doors))props[name].userData.angle=closed[name]?0:1.48;
   }
   finishModels(scene);
+  // Three normally traverses hidden descendants for transforms on every rendered frame.
+  for(const group of [cast,sets,school,landscape,enemy,movieCaio,playerBody,...Object.values(actors),...Object.values(dressing)]){
+    const update=group.updateMatrixWorld;
+    group.updateMatrixWorld=function(force){if(this.visible)update.call(this,force);};
+  }
   return {scene,renderer,camera,spectralEyes,use,setQuality:effects.quality,enemy,movieCaio,school,ready,play,turn,facePoint,render,makeShot,sync,finalWeapon,p,obstacles,hiding,props};
 }

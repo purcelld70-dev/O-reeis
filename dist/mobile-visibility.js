@@ -17,6 +17,9 @@ export function spatialDrawGroups(school){
     let region=groups.get(key);
     if(!region){
       const group=new T.Group();group.matrixAutoUpdate=false;school.add(group);
+      // Region and school have identity transforms. These meshes retained the world
+      // matrices computed above and never move (doors and evidence are excluded).
+      group.updateMatrixWorld=()=>{};
       region={group,x0:x0&~1,z0:z0&~1,x1:Math.min(W-1,x1|1),z1:Math.min(H-1,z1|1)};groups.set(key,region);
     }
     region.group.add(mesh);
