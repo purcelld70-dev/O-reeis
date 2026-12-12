@@ -48,6 +48,14 @@ export function studentSet(m){
     bar(m.structure,[side*.166,.80,seatZ+.169],[side*.166,.80,seatZ+.19],.012,8);
     box(m.structure,side*.352,.842,0,.027,.062,.39);
   }
+  // Rolled front edge, protective caps, and the recessed tray below the writing surface.
+  bar(m.steel,[-.399,.86,.259],[.399,.86,.259],.009);
+  for(const x of [-.406,.406]){
+    for(const z of [-.209,.209])bar(m.steel,[x,.902,z],[x,.906,z],.009,8);
+    box(m.black,x,.846,.184,.044,.023,.068);
+  }
+  box(m.desk,0,.733,-.056,.68,.013,.25);
+  box(m.steel,0,.751,-.175,.675,.038,.012);
   for(const z of [-.18,.18])bar(m.steel,[-.35,.721,z],[.35,.721,z],.012);
   for(const x of [-.35,-.175,0,.175,.35])bar(m.steel,[x,.72,-.18],[x,.72,.18],.006);
   for(const x of [-.35,.35])bar(m.steel,[x,.72,-.18],[x,.846,-.18],.012);

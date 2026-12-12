@@ -1,23 +1,24 @@
+import {rock,rockMat,tuft,tuftMat,reliefAt} from './ground.js';
 import * as T from 'three';
 import {CELL} from './layout.js';
 import {groundY,terrainSample,radiusAt,relief} from './terrain.js';
 import {surface} from './graphics.js';
 
 export function buildParkGround(school,cells,baseMaterial){
-  const dirt=surface(new T.MeshStandardMaterial({vertexColors:true,color:0xd4c4ae,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}),'spall',{bump:.65,rough:.94});
-  const grass=new T.Color(0x82916b),clay=new T.Color(0x7e6450),rim=new T.Color(0x91806b),temp=new T.Color();
+  const dirt=surface(new T.MeshStandardMaterial({vertexColors:true,color:0xd4c4ae,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}),'footpath',{bump:1.35,rough:.94});
+  const grass=new T.Color(0xaaba81),clay=new T.Color(0x9c674c),rim=new T.Color(0x91806b),temp=new T.Color();
   const chunkSize=9,chunks=new Map(),segments=14;
   for(const [x,z] of cells){
     const key=Math.floor(x/chunkSize)+','+Math.floor(z/chunkSize);
     if(!chunks.has(key))chunks.set(key,{vertices:[],normals:[],uv:[],colors:[],indices:[]});
     const {vertices,normals,uv,colors,indices}=chunks.get(key),base=vertices.length/3;
     for(let j=0;j<=segments;j++)for(let i=0;i<=segments;i++){
-      const wx=(x-.5+i/segments)*CELL,wz=(z-.5+j/segments)*CELL,s=terrainSample(wx,wz),height=s?.height??0;
+      const wx=(x-.5+i/segments)*CELL,wz=(z-.5+j/segments)*CELL,s=terrainSample(wx,wz),height=(s?.height??0)+.026*reliefAt('path',wx/1.66,-wz/1.66)*Math.min(1,(s?.blend||0)*12);
       vertices.push(wx,height,wz);uv.push(wx/1.66,-wz/1.66);
       const gx=(groundY(wx+.037,wz)-groundY(wx-.037,wz))/.074,gz=(groundY(wx,wz+.037)-groundY(wx,wz-.037))/.074;
       const len=Math.hypot(gx,1,gz);normals.push(-gx/len,1/len,-gz/len);
       temp.copy(rim);if(s)temp.lerp(s.feature.h>0?grass:clay,Math.min(1,s.blend*2.7));
-      colors.push(temp.r,temp.g,temp.b,Math.min(1,(s?.blend||0)*14));
+      colors.push(temp.r,temp.g,temp.b,Math.min(s?.feature.h>0?.41:1,(s?.blend||0)*9));
       if(i<segments&&j<segments){const a=base+j*(segments+1)+i,b=a+segments+1;indices.push(a,b,a+1,a+1,b,b+1);}
     }
   }
@@ -62,16 +63,14 @@ export function buildParkGround(school,cells,baseMaterial){
       const a=i*2.39996+f.seed,r=.6+((i*37)%53)/124;
       const x=f.x+f.rx*r*Math.cos(a),z=f.z+f.rz*r*Math.sin(a),y=groundY(x,z);
       if(i%5===0){stones.push([x,y,z,.055+.024*(i%4),a]);continue;}
-      for(let k=0;k<4;k++){
-        const dx=Math.cos(a+k)*.045,dz=Math.sin(a+k)*.045;
-        blades.push(x+dx*.35,y,z+dz*.35,x-dz*.31,y,z+dx*.31,x+dx*1.43,y+.065+.021*((i+k)%4),z+dz*1.43);
-      }
+      if(f.h>0||r>.74)blades.push([x,y-.014,z,.11+.018*(i%7),a]);
     }
   }
-  const pebbles=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshStandardMaterial({color:0x6c6555,roughness:.97}),stones.length);
+  const pebbles=new T.InstancedMesh(rock,rockMat,stones.length);
   const obj=new T.Object3D();
-  stones.forEach(([x,y,z,r,a],i)=>{obj.position.set(x,y+r*.10,z);obj.rotation.set(.16,a,.22);obj.scale.set(r,r*.37,r*.69);obj.updateMatrix();pebbles.setMatrixAt(i,obj.matrix);});
+  stones.forEach(([x,y,z,r,a],i)=>{obj.position.set(x,y+r*.10,z);obj.rotation.set(.16,a,.22);obj.scale.set(r*2,r*1.2,r*1.6);obj.updateMatrix();pebbles.setMatrixAt(i,obj.matrix);});
   pebbles.receiveShadow=true;school.add(pebbles);
-  const bladesGeo=new T.BufferGeometry();bladesGeo.setAttribute('position',new T.Float32BufferAttribute(blades,3));bladesGeo.computeVertexNormals();
-  school.add(new T.Mesh(bladesGeo,new T.MeshStandardMaterial({color:0x65754c,roughness:1,side:T.DoubleSide})));
+  const grassMesh=new T.InstancedMesh(tuft,tuftMat,blades.length);
+  blades.forEach(([x,y,z,r,a],i)=>{obj.position.set(x,y,z);obj.rotation.set(0,a,0);obj.scale.set(r*1.4,r,r*1.4);obj.updateMatrix();grassMesh.setMatrixAt(i,obj.matrix);});
+  grassMesh.receiveShadow=true;school.add(grassMesh);
 }

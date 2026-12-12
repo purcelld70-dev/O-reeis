@@ -1,4 +1,6 @@
 export const english={
+  "BAIXAR 15 PRÉVIAS": "DOWNLOAD 15 PREVIEWS",
+  "Caio sob a luz fria do corredor da ala leste": "Caio under the cold light in the east wing",
   "A bateria da lanterna acabou.": "The flashlight battery is empty.",
   "A bateria da filmadora acabou.": "The camcorder battery is empty.",
   "Preparando o CADI": "Preparing CADI",

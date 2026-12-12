@@ -1,7 +1,8 @@
+import {age} from './patina.js';
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {CELL,CEILING,grid,W,H,edgeWall,openAir,roomLayouts,roomTypes} from './case.js';
-import {wallMount,boardX} from './layout.js';
+import {wallMount,boardX,hasWindow} from './layout.js';
 import {furnishCampus} from './furnishings.js';
 import {surface} from './graphics.js';
 
@@ -78,14 +79,15 @@ function chalkboard(heading,lesson,geometryLesson){
       }
     }
     for(let i=0;i<420;i++){ctx.fillStyle='rgba(38,57,48,.41)';ctx.fillRect(random()*w,random()*h,random()*4,2);}
+    age(ctx,heading.length*127,.79);
   },512,164);
   return rich(0xffffff,{map:texture,roughness:.97});
 }
 function shapes(seed){
   const rng=randFn(seed);
   const ring=[];
-  for(let i=0;i<19;i++){
-    const a=i*Math.PI*2/19,r=.77+rng()*.30;
+  for(let i=0;i<64;i++){
+    const a=i*Math.PI*2/64,r=.83+.12*Math.sin(a*5+seed)+.09*Math.sin(a*9)+rng()*.15;
     ring.push([Math.cos(a)*r,Math.sin(a)*r]);
   }
   const surfaceGeo=new T.BufferGeometry(),verts=[0,0,0],uv=[.5,.5],index=[];
@@ -110,7 +112,7 @@ function shapes(seed){
 export function dressSchool(school,fixtures,obstacles){
   const rng=randFn(6123);
   const matte=rich(0x283d38),green=surface(rich(0x687971),'concrete',{rough:.78,bump:.38}),
-    chipped=surface(rich(0x6d6654),'spall',{bump:1.14}),
+    chipped=surface(rich(0xb39b83),'exposed-brick',{bump:1.36}),
     plaster=surface(rich(0x736c5b),'concrete',{bump:.93}),
     ceramic=surface(rich(0x97ae9c),'ceramic',{bump:.52,rough:.71}),
     stone=surface(rich(0x8c8878),'spall',{bump:.98}),
@@ -171,12 +173,17 @@ export function dressSchool(school,fixtures,obstacles){
             .61+rng()*.41);
         }
         batch(steel,at(0,.063,.104),[CELL-.014,.084,.04],angle,bevelGeo);
+        if(hasWindow(x,z,dx,dz,salt))continue;
         if(salt%5===0)wallDecal(decals.damp,cx,1.20,cz,dx,dz,1.98,2.43,.094);
         if(salt%8===0||salt%13===0){
           const [hole,rim]=peeled[salt%5],w=.24+rng()*.52,h=.22+rng()*.68,u=(rng()-.5)*.66,y=1.19+rng()*1.19;
           batch(chipped,at(u,y,.080),[w,h,1],angle,hole,0,0,.68+rng()*.32);
           batch(plaster,at(u,y,.094),[w,h,.051],angle,rim,0,0,.78+rng()*.22);
-          batch(matte,at(u-.03,y+.06,.083),[w*.43,h*.51,1],angle,peeled[(salt+3)%5][0],0,.45,.80);
+          for(let k=0;k<6;k++){
+            const a=k*1.047+salt,offset=.91+.08*Math.sin(k*13);
+            batch(plaster,at(u+Math.cos(a)*w*offset,y+Math.sin(a)*h*offset,.107),
+              [.043+.046*(k%3),.032+.015*(k%2),.041],angle,stoneGeo,.29,a+.6,.92);
+          }
           for(let j=0;j<5;j++)batch(stone,at(u+(rng()-.5)*w*1.7,.027+rng()*.028,.15+rng()*.35),[.045+rng()*.065,.043+rng()*.06,.041+rng()*.074],rng()*6.3,stoneGeo,0,0,.67+rng()*.30);
         }
         if(roomTypes[zone]==='class'&&dx===1&&salt%3===0){
@@ -190,7 +197,7 @@ export function dressSchool(school,fixtures,obstacles){
               [.27,.130,.039],angle,bevelGeo,0,0,.73+((r+k+salt)%5)*.07);
           }
         }
-        if(salt%17===0){
+        if(salt%17===0&&!(roomTypes[zone]==='class'&&dz===-1)){
           const u=-.39+rng()*.4,y=1.78;
           batch(wood,at(u,y,.122),[1.34,.80,.091],angle,bevelGeo);
           batch(matte,at(u,y,.176),[1.26,.72,.022],angle,bevelGeo);
@@ -207,6 +214,30 @@ export function dressSchool(school,fixtures,obstacles){
         }
       }
     }
+  }
+  // Shallow caged emergency fittings on solid wall sections. The glow is depth tested.
+  const honey=rich(0xb65927,{emissive:0xfd6928,emissiveIntensity:1.55,roughness:.48});
+  const halo=document.createElement('canvas');halo.width=halo.height=128;
+  const gc=halo.getContext('2d'),grad=gc.createRadialGradient(64,64,0,64,64,64);
+  for(const [f,v] of [[0,.72],[.2,.40],[.64,.074],[1,0]])grad.addColorStop(f,'rgba(255,104,29,'+v+')');
+  gc.fillStyle=grad;gc.fillRect(0,0,128,128);
+  const haloMat=new T.MeshBasicMaterial({map:new T.CanvasTexture(halo),transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide});
+  for(const [x,z] of [[42.12,34],[46.46,34],[11.39,13],[20.18,13]]){
+    const cx=x*CELL,cz=(z+.5)*CELL;
+    const mount=(mat,dx,y,depth,w,h,d)=>batch(mat,[cx+dx,y,cz-depth],[w,h,d],0,boxGeo);
+    mount(oxidized,0,2.16,.145,.52,1.01,.12);
+    mount(honey,0,2.16,.221,.367,.852,.051);
+    for(const side of [-1,1])mount(steel,side*.134,2.16,.255,.021,.93,.024);
+    for(let k=-4;k<=4;k++)mount(steel,0,2.16+k*.10,.262,.432,.018,.028);
+    batch(haloMat,[cx,2.16,cz-.294],[2.45,3.22,1],Math.PI,plane);
+    const spill=new T.Mesh(new T.PlaneGeometry(1.84,3.6).rotateX(-Math.PI/2),haloMat);
+    spill.position.set(cx,.014,cz-1.88);school.add(spill);
+  }
+  const shard=new T.IcosahedronGeometry(.5,0);
+  for(let i=0;i<232;i++){
+    const x=38.2+Math.sin(1.17*i)*2.4,z=i%2?32.81:34.27;
+    const r=.024+.15*Math.pow(Math.sin(i*43),6);
+    batch(i%4===0?oxidized:terracotta,[x*CELL,.011,z*CELL+.39*Math.cos(i*4.69)],[r,.024+r*.203,.76*r],i,shard,.14,.06);
   }
   for(const lamp of fixtures){
     const {at:v,axis,active,warm,hang=0,span=1}=lamp,rot=axis?Math.PI/2:0,bulb=warm?code:blue;
@@ -235,7 +266,11 @@ export function dressSchool(school,fixtures,obstacles){
   const boards=[chalkboard('Geometria','Relações no triângulo',true),chalkboard('Ciências','A cadeia alimentar',false)];
   const pictureLoader=new T.TextureLoader();
   const prints=['botanica','astronomia','arquivo'].map(name=>{
-    const map=pictureLoader.load('./assets/campus/'+name+'.webp');
+    const map=pictureLoader.load('./assets/campus/'+name+'.webp',tex=>{
+      const c=document.createElement('canvas');c.width=384;c.height=496;
+      const ctx=c.getContext('2d');ctx.drawImage(tex.image,0,0,c.width,c.height);
+      age(ctx,name.length*77,1.13);tex.image=c;tex.needsUpdate=true;
+    });
     map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;return rich(0xffffff,{map,roughness:.86});
   });
   const veneer=surface(rich(0xd0bca1),'veneer',{bump:.45,rough:.86});
@@ -247,10 +282,55 @@ export function dressSchool(school,fixtures,obstacles){
     ctx.fillText('ARQUIVO',10,37);ctx.fillRect(11,45,229,2);
   },256,72);
   const archiveLabel=rich(0xe8e5ca,{map:labelMap});
+  const dial=atlas(ctx=>{
+    ctx.fillStyle='#d6caa6';ctx.fillRect(0,0,512,512);
+    ctx.translate(256,256);
+    for(let i=0;i<60;i++){
+      ctx.fillStyle='#27251d';ctx.fillRect(-2,-234,i%5?3:7,i%5?13:25);
+      ctx.rotate(Math.PI/30);
+    }
+    ctx.font='bold 41px Georgia';ctx.textAlign='center';ctx.textBaseline='middle';
+    for(let n=1;n<=12;n++){
+      const angle=n*Math.PI/6;
+      ctx.fillText(n,Math.sin(angle)*180,-Math.cos(angle)*180);
+    }
+    ctx.font='bold 20px serif';ctx.fillStyle='#514332';ctx.fillText('CADI',0,-82);
+    const dust=randFn(381);
+    for(let i=0;i<6500;i++){
+      ctx.fillStyle='rgba(59,37,21,'+dust()*.23+')';ctx.fillRect(dust()*512-256,dust()*512-256,1+dust()*4,1+dust()*2);
+    }
+  });
+  const clockFace=rich(0xfff8eb,{map:dial});
+  const faceGeo=new T.CircleGeometry(.5,48);
+  const library=atlas((ctx,w,h)=>{
+    ctx.fillStyle='#bda67c';ctx.fillRect(0,0,w,h);
+    ctx.textAlign='center';ctx.font='bold 30px serif';ctx.fillStyle='#302821';
+    ctx.fillText('CADI',w/2,33);ctx.fillRect(10,39,w-20,2);ctx.font='25px monospace';ctx.fillText('813.5',w/2,69);age(ctx,19);
+  },120,80);
+  const tag=rich(0xffffff,{map:library});
+  const clockRing=new T.TorusGeometry(.475,.025,6,48);
+  const casing=new T.CylinderGeometry(.5,.5,1,48);
+  function classroomClock(x,z0){
+    const z=z0-.5,y=2.73;
+    room(dark,x,z+.135/CELL,y,[.476,.092,.476],0,casing,Math.PI/2);
+    room(clockFace,x,z+.184/CELL,y,[.436,.436,1],0,faceGeo);
+    room(oxidized,x,z+.183/CELL,y,[.466,.466,.51],0,clockRing);
+    for(const [angle,length,width,mat] of [[.31,.11,.014,dark],[2.01,.178,.008,dark],[-.96,.182,.004,oxidized]]){
+      room(mat,x+Math.sin(angle)*length*.43/CELL,z+.192/CELL,y+Math.cos(angle)*length*.43,
+        [width,length,.005],0,boxGeo,0,-angle);
+    }
+    room(brass,x,z+.199/CELL,y,[.026,.017,.026],0,cylinder,Math.PI/2);
+  }
   function framedPrint(x,z,art){
     const y=2.08,w=.82,h=1.04;
     room(wood,x,z,y,[w+.083,h+.083,.055],0,boxGeo);
     room(brass,x,z+.033/CELL,y,[w+.012,h+.012,.014],0,boxGeo);
+    for(const side of [-1,1]){
+      room(oak,x+side*.432/CELL,z+.049/CELL,y,[.046,1.13,.054]);
+      room(oak,x,z+.049/CELL,y+side*.543,[.83,.045,.055]);
+      room(oxidized,x,z+.066/CELL,y+side*.519,[.81,.008,.007],0,boxGeo);
+      for(const sx of [-1,1])room(brass,x+sx*.432/CELL,z+.078/CELL,y+side*.535,[.011,.006,.011],0,cylinder,Math.PI/2);
+    }
     room(prints[art],x,z+.042/CELL,y,[w,h,1],0,plane);
   }
   // Service lockers sit against the east wall inside the entrance vestibule.
@@ -300,18 +380,31 @@ export function dressSchool(school,fixtures,obstacles){
       room(paper,tx,tz-.32/CELL,.847,[.232,.013,.288],-.08,boxGeo);
       collide(tx,tz,.73,1.40,.85);
       if(zone!=='layans'){
+        classroomClock(mid,z0);
+        for(const dy of [-.51,.51])room(oak,mid,z0-.428+.048/CELL,1.72+dy,[3.405,.061,.049]);
+        for(const side of [-1,1])room(oak,mid+side*1.67/CELL,z0-.428+.048/CELL,1.72,[.061,.99,.049]);
         room(boards[(x0+z0)%2],mid,z0-.428+.046/CELL,1.72,[3.28,.96,1],0,plane);
         for(let i=0;i<3;i++)room(paper,mid+(i-.5)*.048,z0-.428+.15/CELL,1.239,[.087,.018,.020],.14*i,boxGeo);
         room(wood,mid+.30,z0-.428+.15/CELL,1.25,[.16,.038,.063]);
       }
       const x=x0+.03,z=z0-.375;
-      room(wood,x,z,.87,[1.67,1.67,.44]);
-      room(dark,x,z+.115,.88,[1.51,1.53,.025]);
+      room(wood,x,z,.87,[1.67,1.67,.072]);
+      for(const side of [-1,1])room(veneer,x+side*.817/CELL,z+.077,.87,[.045,1.67,.49]);
+      room(veneer,x,z+.077,1.714,[1.73,.062,.52]);
+      room(dark,x,z+.017,.88,[1.58,1.53,.025]);
       for(const y of [.22,.63,1.03,1.43]){
-        room(wood,x,z+.11,y,[1.63,.062,.43]);
-        for(let j=0;j<4;j++)room([paper,caution,green,dark][j],x+(j-1.5)*.105,z+.13,y+.120,[.142,.245,.207],.01,bevelGeo,0,(j-1.5)*.04,.70+.07*j);
+        room(veneer,x,z+.11,y,[1.63,.062,.43]);
+        // Books rest on the shelf; the foil bands and library tags sit on the outward spines.
+        for(let j=0;j<12;j++){
+          const bx=x+((j-5.5)*.101+(j<6?-.052:.052))/CELL;
+          const h=.213+.069*Math.sin(8*j+y*34)**2,front=z+.16;
+          room([wood,caution,green,oxidized,dark][(j+x0)%5],bx,front-.105/CELL,y+.031+h*.5,
+            [.092,h,.209],0,boxGeo,0,0,.79+.18*Math.cos(j+y));
+          room(tag,bx,front+.004/CELL,y+.087,[.053,.037,1],0,plane);
+          room(brass,bx,front+.004/CELL,y+h-.021,[.079,.006,.005],0,boxGeo);
+        }
       }
-      collide(x,z,1.67,.47,1.76);
+      collide(x,z+.077,1.73,.58,1.76);
     }
     if(roomTypes[zone]==='bath'){
       for(let i=0;i<2;i++){

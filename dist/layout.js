@@ -144,3 +144,11 @@ export function boardX(zone){
   const shift=.5+1.76/CELL;
   return gate.at[0]-x0>=x1-gate.at[0]?gate.at[0]-shift:gate.at[0]+shift;
 }
+
+// Shared by structural shells and wall furniture, so decals never cover open glazing.
+export function hasWindow(x,z,dx,dz,seed){
+  const zone=grid[z][x];
+  if(grid[z+dz]?.[x+dx]||zone==='court'||openAir.has(zone))return false;
+  const outside=(x<=6&&dx<0)||(x>=46&&dx>0)||(z<=4&&dz<0)||(z===39&&dz===1);
+  return outside&&((seed%4!==1&&roomTypes[zone]==='class')||zone==='entry'||seed%7===0);
+}

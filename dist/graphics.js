@@ -7,7 +7,7 @@ import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {voltage} from './circuits.js';
 import {spatialDrawGroups} from './mobile-visibility.js';
-import {reliefCell} from './terrain.js';
+
 import {CELL,grid,W,H,erodedFloor,eastGrounds,edgeWall} from './layout.js';
 
 const surfaceCache=new Map();
@@ -91,12 +91,12 @@ const reflectionShader={
     float hash(vec2 p){return fract(sin(dot(p,vec2(67.41,38.19)))*43758.5453);}
     float noise(vec2 p){vec2 q=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(q),hash(q+vec2(1,0)),f.x),mix(hash(q+vec2(0,1)),hash(q+1.),f.x),f.y);}
     void main(){
-      vec2 tile=(reflectionWorld.xz+vec2(${CELL*.5}))/${CELL*.5};
+      vec2 tile=(reflectionWorld.xz+vec2(${CELL*.5}))/${CELL*.25};
       vec2 seam=abs(fract(tile)-.5);
       float edge=1.-smoothstep(.478,.499,max(seam.x,seam.y));
       float wet=smoothstep(.27,.72,noise(tile*.43)*.67+noise(tile*1.79)*.33);
       vec3 ray=normalize(cameraPosition-reflectionWorld);
-      float fresnel=pow(1.-abs(ray.y),1.6);
+      float fresnel=pow(max(0.,1.-abs(ray.y)),1.6);
       float fade=1.-smoothstep(5.,31.,distance(cameraPosition,reflectionWorld));
       vec2 uv=mirrorUv.xy/mirrorUv.w;
       uv+=vec2(noise(tile*12.2)-.5,noise(tile*9.9)-.5)*texel*3.5*(1.-wet*.6);
@@ -112,7 +112,7 @@ const reflectionShader={
 function reflectionFloor(){
   const verts=[],index=[];
   for(let z=0;z<H;z++)for(let x=0;x<W;x++){
-    if(!grid[z][x]||(grid[z][x]==='park'&&reliefCell(x,z))||eastGrounds.has(grid[z][x])||erodedFloor.has(x+','+z))continue;
+    if(!grid[z][x]||grid[z][x]==='park'||eastGrounds.has(grid[z][x])||erodedFloor.has(x+','+z))continue;
     const a=(x-.5)*CELL,b=(x+.5)*CELL,c=(z-.5)*CELL,d=(z+.5)*CELL,i=verts.length/3;
     verts.push(a,-c,0,b,-c,0,b,-d,0,a,-d,0);index.push(i,i+2,i+1,i,i+3,i+2);
   }
@@ -165,15 +165,36 @@ function floorBounce(lamp){
     for(let j=0;j<=4;j++)for(let i=0;i<=4;i++){
       const wx=(x-.5+i*.25)*CELL,wz=(z-.5+j*.25)*CELL;
       const r2=((wx-lamp.at.x)**2+(wz-lamp.at.z)**2)/(radius*radius),gain=Math.max(0,1-r2)**2;
-      vertices.push(wx,.004,wz);uv.push(i*.25,1-j*.25);colors.push(gain,gain,gain);
+      vertices.push(wx,.008,wz);uv.push(i*.25,1-j*.25);colors.push(gain,gain,gain);
       if(i<4&&j<4){const a=start+j*5+i;indices.push(a,a+5,a+1,a+1,a+5,a+6);}
     }
   }
   const geometry=new T.BufferGeometry();
   for(const [key,data,n] of [['position',vertices,3],['uv',uv,2],['color',colors,3]])geometry.setAttribute(key,new T.Float32BufferAttribute(data,n));
   geometry.setIndex(indices);
-  const paint=new T.MeshBasicMaterial({color:lamp.color,map:surfaceFiles('tile').map,vertexColors:true,
+  const paint=new T.MeshBasicMaterial({color:lamp.color,map:surfaceFiles(zone==='court'?'gym':'flagstone').map,vertexColors:true,
     transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:lamp.power*.0021});
+  if(zone==='hall'){
+    // A shallow highlight stretches toward the eye. It uses the room-clipped bounce
+    // geometry, so a light can never paint through a wall or across a missing slab.
+    paint.onBeforeCompile=s=>{
+      s.uniforms.source={value:lamp.at};
+      s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 groundPoint;')
+        .replace('#include <begin_vertex>','#include <begin_vertex>\ngroundPoint=position;');
+      s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 groundPoint; uniform vec3 source;')
+        .replace('#include <map_fragment>',`#include <map_fragment>
+          vec3 viewDir=normalize(cameraPosition-groundPoint);
+          vec3 delta=normalize(source-groundPoint);
+          vec3 halfWay=normalize(viewDir+delta);
+          vec2 along=normalize(viewDir.xz+vec2(.00001));
+          vec2 across=vec2(along.y,-along.x);
+          float fine=texture2D(map,vMapUv*2.6).r;
+          float axis=dot(halfWay.xz,across)+.46*(fine-.13);
+          float shine=exp(-42.*axis*axis-6.*pow(abs(dot(halfWay.xz,along)),2.));
+          diffuseColor.rgb+=diffuse*shine*(.09+fine*1.43);
+        `);
+    };
+  }
   const mesh=new T.Mesh(geometry,paint);mesh.name='Luz refletida no piso';return mesh;
 }
 function airborne(){
@@ -203,8 +224,17 @@ export function installGraphics(renderer,scene,camera,school,flashlight,lamps,is
   for(const l of circuits){l.bounce=floorBounce(l);school.add(l.bounce);}
   const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
   const cull=spatialDrawGroups(school);
+  // A faint optical halo shares the power and line of sight of the real diffuser.
+  const haloCanvas=document.createElement('canvas');haloCanvas.width=haloCanvas.height=128;
+  const gc=haloCanvas.getContext('2d'),ramp=gc.createRadialGradient(64,64,0,64,64,64);
+  for(const [f,v] of [[0,.94],[.16,.59],[.41,.18],[.78,.027],[1,0]])ramp.addColorStop(f,'rgba(255,255,255,'+v+')');
+  gc.fillStyle=ramp;gc.fillRect(0,0,128,128);
+  const glowMap=new T.CanvasTexture(haloCanvas);
   const volumes=powered.map(l=>{
-    const mesh=beam(l);school.add(mesh);return {mesh,lamp:l};
+    const mesh=beam(l);school.add(mesh);
+    const glow=new T.Sprite(new T.SpriteMaterial({map:glowMap,color:l.color,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
+    glow.position.copy(l.at);glow.position.y-=.189;glow.scale.set(3.41,1.51,1);
+    school.add(glow);return {mesh,glow,lamp:l};
   });
   const practicals=Array.from({length:2},()=>{
     const key=new T.SpotLight(0xaed0e1,0,11,.82,.69,1.6);key.name='Luminária escolar';
@@ -225,6 +255,12 @@ export function installGraphics(renderer,scene,camera,school,flashlight,lamps,is
     composer=new EffectComposer(renderer);
     renderPass=new RenderPass(scene,camera);
     bloom=new UnrealBloomPass(new T.Vector2(innerWidth,innerHeight),.19,.55,1.24);
+    // Reject invalid HDR highlights before they spread to neighbouring pixels in the blur.
+    const bright=bloom.materialHighPassFilter;
+    bright.fragmentShader=bright.fragmentShader.replace('float v = luminance( texel.xyz );',`
+      if(any(isnan(texel))||any(isinf(texel)))texel=vec4(0.);
+      texel=clamp(texel,0.,12.);
+      float v=luminance(texel.xyz);`);
     filmPass=new ShaderPass(film);
     composer.addPass(renderPass);composer.addPass(bloom);composer.addPass(filmPass);composer.addPass(new OutputPass());
   }
@@ -272,7 +308,7 @@ export function installGraphics(renderer,scene,camera,school,flashlight,lamps,is
       l.bounce.material.opacity=l.power*.0021*l.level;
     }
     reflector.visible=!cutscene&&!cctv&&mode==='cinema';
-    dust.visible=!cutscene&&!cctv&&mode!=='low';
+    dust.visible=!cutscene&&!cctv&&(mode!=='low'||flashlight.visible);
     dust.position.set(view.position.x,0,view.position.z);dust.material.uniforms.time.value=time;
     view.getWorldDirection(aim);
     if(mode==='low'&&flashlight.visible){
@@ -320,12 +356,16 @@ export function installGraphics(renderer,scene,camera,school,flashlight,lamps,is
       view.getWorldDirection(aim);
       cinemaKey.position.copy(view.position).add(new T.Vector3(-1.18,1.08,.43));
       cinemaKey.target.position.copy(view.position).addScaledVector(aim,2.1);
-      cinemaKey.intensity=portrait?9:16;
+      cinemaKey.intensity=portrait?5.2:12;
     }
-    for(const {mesh,lamp} of volumes){
-      mesh.visible=mode==='cinema'&&!cctv&&close.includes(lamp);
+    for(const {mesh,lamp,glow} of volumes){
+      const inHall=lamp.zone==='hall';
+      const visible=!cctv&&!cutscene&&close.includes(lamp);
+      mesh.visible=(mode!=='low'||inHall)&&visible;
+      glow.visible=visible&&inHall;
+      glow.material.opacity=.53*(lamp.level??voltageLevel)*(slots.find(slot=>slot.lamp===lamp)?.strength||0);
       mesh.material.uniforms.time.value=time;
-      mesh.material.uniforms.intensity.value=.054*(lamp.level??voltageLevel)*(slots.find(slot=>slot.lamp===lamp)?.strength||0);
+      mesh.material.uniforms.intensity.value=(inHall?(mode==='low'?.119:.048):.054)*(lamp.level??voltageLevel)*(slots.find(slot=>slot.lamp===lamp)?.strength||0);
     }
     if(mode==='low'){renderer.render(scene,view);return;}
     renderPass.camera=view;filmPass.uniforms.time.value=time;filmPass.uniforms.nightVision.value=cctv?1:0;

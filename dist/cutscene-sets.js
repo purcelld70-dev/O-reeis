@@ -1,3 +1,4 @@
+import {age} from './patina.js';
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {surface} from './graphics.js';
@@ -19,8 +20,9 @@ function notice(p,text,x,y,z,{width=1.1,height=.66,header='CADI',tone='#98877a'}
   const cv=document.createElement('canvas');cv.width=512;cv.height=360;
   const c=cv.getContext('2d');c.fillStyle=tone;c.fillRect(0,0,512,360);
   c.fillStyle='#202829';c.fillRect(16,16,480,64);c.fillStyle='#e6dccc';c.font='bold 31px monospace';c.fillText(header,34,58);
-  c.fillStyle='#252c29';c.font='bold 28px sans-serif';c.fillText(text,32,129,444);
+  c.fillStyle='#252c29';c.font='bold 28px Georgia,serif';c.fillText(text,32,129,444);
   for(let row=0;row<7;row++)for(let k=0;k<5;k++)c.fillRect(32+k*89,168+row*22,66-(k*7+row*8)%22,2);
+  age(c,text.length*73);
   const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;
   const board=new T.Mesh(new T.PlaneGeometry(width,height),new T.MeshStandardMaterial({map:tex,roughness:.95,side:T.DoubleSide}));
   board.position.set(x,y,z);board.receiveShadow=true;p.add(board);
@@ -74,6 +76,25 @@ export function enrichCutscenes(sets){
     layer(police,black,.09,.445,z,.53,.12,.51);
     layer(police,green,.09,.762,z+(z>0?.207:-.207),.52,.49,.069);
     for(let i=0;i<4;i++)layer(police,metal,.09+(i<2?-.17:.17),.237,z+(i%2?.17:-.17),.052,.448,.052);
+  }
+  // Side walls in the two reverse angles. Slats cast thin bands over blue window glass.
+  const nocturne=new T.TextureLoader().load('./assets/campus/night.webp');nocturne.colorSpace=T.SRGBColorSpace;
+  const dusk=new T.MeshBasicMaterial({map:nocturne,color:0xb5ccec,side:T.DoubleSide});
+  for(const side of [-1,1]){
+    layer(police,plaster,side*5.76,1.78,0,.083,3.53,7.62);
+    layer(police,green,side*5.685,.546,0,.074,1.07,7.60);
+    layer(police,wood,side*5.64,1.099,0,.077,.058,7.62);
+    layer(police,black,side*5.64,1.94,1.66,.094,1.53,2.35);
+    layer(police,dusk,side*5.56,1.94,1.66,2.19,1.37,1,-side*Math.PI/2,new T.PlaneGeometry(1,1));
+    for(let k=0;k<14;k++){
+      const blade=layer(police,metal,side*5.50,1.34+k*.093,1.66,.087,.024,2.21);
+      blade.rotation.z=side*(.46+.19*Math.sin(1.35*k));
+    }
+    for(const z of [.67,1.66,2.65])layer(police,black,side*5.46,1.93,z,.02,1.37,.018);
+    layer(police,wood,side*5.48,1.21,1.66,.41,.061,2.41);
+    layer(police,wood,side*5.62,1.98,3.255,.084,1.18,.91);
+    const report=new T.Group();report.position.set(side*5.561,1.98,3.255);report.rotation.y=-side*Math.PI/2;police.add(report);
+    notice(report,'INQUÉRITO 019',0,0,0,{width:.78,height:1.05,header:'ITABUNA'});
   }
   // Bedroom, with individual layers for the window, wall trim, mattress and books.
   layer(bedroom,plaster,0,1.65,-3.65,11.81,3.31,.118);

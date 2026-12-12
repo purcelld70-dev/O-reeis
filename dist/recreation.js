@@ -1,34 +1,45 @@
+import {trailNetwork} from './landscape.js';
+import {age} from './patina.js';
+import {treeStem,barkFinish,leafFinish,spray,twig,foliage} from './relief.js';
 import * as T from 'three';
 import {surface} from './graphics.js';
 import {CELL} from './layout.js';
 
 export function furnishRecreation({aim,piece,solid,bench,picnic,m,sphere,ring}){
   const crown=new T.IcosahedronGeometry(.5,1);
+
   const tube=new T.CylinderGeometry(.5,.5,1,24,1,true);
-  const trunkMaterial=m.wood.clone();trunkMaterial.color.multiplyScalar(.63);
-  const leaves=[0x354d38,0x456047,0x586641].map(c=>new T.MeshStandardMaterial({color:c,roughness:1}));
+  const trunkMaterial=barkFinish,stem=treeStem();
+
   const red=m.caution.clone();red.color.setHex(0xa44736);
   const blue=m.green.clone();blue.color.setHex(0x356879);
   const rope=m.wood.clone();rope.color.setHex(0x886e48);
+  const spinningDeck=surface(new T.MeshStandardMaterial({color:0x608595}),'locker-enamel',{bump:1.08,metal:.46,rough:.75});
   const tunnelPaint=blue.clone();tunnelPaint.side=T.DoubleSide;
-  const pathMaterial=surface(new T.MeshStandardMaterial({color:0xc8bfa9}),'gravel',{bump:.82,rough:1});
-  const leafTexture=new T.TextureLoader().load('./assets/campus/folhagem.webp');
-  leafTexture.colorSpace=T.SRGBColorSpace;
-  const canopyPaint=new T.MeshStandardMaterial({map:leafTexture,alphaTest:.48,side:T.DoubleSide,roughness:.93,color:0xe5ebc8});
-  canopyPaint.emissive.setHex(0x718598);canopyPaint.emissiveMap=leafTexture;canopyPaint.emissiveIntensity=.115;
-  pathMaterial.emissive.setHex(0x6d8590);pathMaterial.emissiveMap=pathMaterial.map;pathMaterial.emissiveIntensity=.083;
-  const canopyCard=new T.PlaneGeometry(1,1);
+  const limb=new T.CylinderGeometry(.21,.57,1,8,1,true);
   function bar(mat,a,b,d){
     const delta=b.map((v,i)=>v-a[i]),len=Math.hypot(...delta);
     const [x,y,z]=a.map((v,i)=>v+delta[i]/2);
-    piece(mat,x,y,z,d,len,d,m.cyl,Math.acos(delta[1]/len),0,Math.atan2(delta[0],delta[2]));
+    piece(mat,x,y,z,d,len,d,mat===trunkMaterial?limb:m.cyl,Math.acos(delta[1]/len),0,Math.atan2(delta[0],delta[2]));
   }
   function roundabout(){
     piece(m.steel,0,.20,0,.42,.40,.42,m.cyl);
-    piece(blue,0,.425,0,3.2,.15,3.2,m.cyl);
+    piece(spinningDeck,0,.425,0,3.20,.15,3.20,new T.CylinderGeometry(.5,.5,1,48));
+    piece(m.steel,0,.356,0,3.04,.04,3.04,m.cyl);
+    piece(m.steel,0,.514,0,.45,.02,.45,m.cyl);
+    piece(m.caution,0,.532,0,.29,.032,.29,m.cyl);
+    for(let i=0;i<18;i++){
+      const a=i*Math.PI/9,c=Math.cos(a),s=Math.sin(a);
+      piece(m.steel,c*1.437,.508,s*1.437,.039,.021,.039,m.cyl);
+      if(i%3===0)bar(m.steel,[c*.21,.50,s*.21],[c*1.47,.50,s*1.47],.014);
+    }
     piece(m.caution,0,.514,0,3.16,.025,3.16,ring,Math.PI/2);
     for(let i=0;i<6;i++){
       const a=i*Math.PI/3,c=Math.cos(a),s=Math.sin(a);
+      for(const r of [.56,1.27]){
+        piece(m.steel,c*r,.529,s*r,.127,.046,.127,m.cyl);
+        piece(m.caution,c*r,.595,s*r,.063,.098,.063,m.cyl);
+      }
       bar(m.steel,[c*.56,.49,s*.56],[c*.56,1.08,s*.56],.055);
       bar(m.steel,[c*1.27,.49,s*1.27],[c*1.27,1.08,s*1.27],.055);
       bar(i%2?red:m.caution,[c*.56,1.08,s*.56],[c*1.27,1.08,s*1.27],.075);
@@ -42,34 +53,31 @@ export function furnishRecreation({aim,piece,solid,bench,picnic,m,sphere,ring}){
   for(const z of [-1.13,1.13])for(const x of [-.46,.46])piece(m.wood,x,.22,z,.19,.43,.26);
   solid(1.60,3.55,1.60);
 
-  function path(x,z,w,d){
-    aim(x,z);
-    const plane=new T.PlaneGeometry(1,1),uv=plane.getAttribute('uv');
-    for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*w*CELL/2.1,uv.getY(i)*d*CELL/2.1);
-    piece(pathMaterial,0,.016,0,w*CELL,d*CELL,1,plane,-Math.PI/2);
-  }
-  path(77.1,7.2,56.0,1.25);path(61,17.44,1.32,20.3);
-  path(79.72,27.5,55.9,1.55);path(94,17.35,1.55,20.2);
-  path(104.55,11.95,1.18,10.65);path(91.7,16.95,26.8,1.15);
-  path(69,13.7,17.1,1.12);path(77,10.45,1.05,6.85);
-  path(81.1,32.9,41.4,1.15);path(61,30.15,1.1,5.6);path(101.6,30.15,1.1,5.6);
+  trailNetwork(aim,piece);
   function tree(x,z,h,seed,fruit=false){
     aim(x,z,seed*1.83);
-    piece(trunkMaterial,0,h*.27,0,h*.081,h*.54,h*.079,m.cyl);
+    piece(trunkMaterial,0,h*.33,0,h*.081,h*.66,h*.079,stem);
     for(let k=0;k<3;k++){
       const a=seed+k*2.094,c=Math.cos(a),s=Math.sin(a),r=h*(.13+.028*(k%2));
-      bar(trunkMaterial,[0,h*.36,0],[r*c,h*(.64+.025*k),r*s],h*.036);
+      const fork=[r*c*.44,h*(.50+.028*k),r*s*.52];
+      bar(trunkMaterial,[0,h*(.34+.047*k),0],fork,h*.051);
+      bar(trunkMaterial,fork,[r*c,h*(.66+.025*k),r*s],h*.038);
       for(let j=0;j<4;j++){
         const az=a+j*1.62,ox=Math.cos(az)*h*.076,oz=Math.sin(az)*h*.076,cy=h*(.69+.042*j+.013*k);
-        piece(canopyPaint,c*r+ox,cy,s*r+oz,h*(.54+.035*(j%2)),h*.49,1,canopyCard,-.38+.23*j,.39*Math.sin(seed+j),az);
-        if(j%2===0)bar(trunkMaterial,[r*c,h*.60,r*s],[r*c+ox*1.8,cy+.01,r*s+oz*1.8],h*.017);
+        piece(leafFinish,c*r+ox,cy,s*r+oz,h*(.54+.035*(j%2)),h*.49,h*.26,spray,-.38+.23*j,.39*Math.sin(seed+j),az);
+        const tip=[r*c+ox*2.8,cy-h*.102,r*s+oz*2.8];
+        if(j%2===0)bar(trunkMaterial,fork,tip,h*.023);
+        piece(foliage,tip[0],tip[1],tip[2],h*.283,h*.26,h*.173,twig,.67+.41*Math.sin(seed+j),.18*j,az);
+        if(j===1)piece(leafFinish,tip[0],cy,tip[2],h*.45,h*.28,h*.29,spray,1.13,.45,az);
       }
       if(fruit&&k!==1){
         for(let j=0;j<3;j++)piece(m.caution,c*r+(j-1)*.32,h*.55+.14*(j%2),s*r+.22,.13,.14,.13,sphere);
       }
     }
-    for(let k=0;k<3;k++){
-      const a=k*2.094+.6;
+    for(let k=0;k<6;k++){
+      const a=k*Math.PI/3+.6;
+      const distance=h*(.065+.018*Math.sin(seed+k));
+      piece(foliage,Math.cos(a)*distance,.135,Math.sin(a)*distance,.57,.39,.32,twig,.42,.21,a);
       bar(trunkMaterial,[0,.19,0],[Math.cos(a)*h*.105,.035,Math.sin(a)*h*.105],.11);
     }
     solid(h*.09,h*.09,h);
@@ -161,7 +169,7 @@ export function furnishRecreation({aim,piece,solid,bench,picnic,m,sphere,ring}){
     }
     for(let i=-4;i<=4;i++)for(const side of [-1,1]){
       const h=.27+.055*((5+i)%3);
-      piece(leaves[(5+i)%3],i*.415,.33+h*.31,side*.28,.39,h,.32,crown,.3,side*.31);
+      piece(foliage,i*.415,.33+h*.31,side*.28,.56,h*1.2,.45,twig,.3,side*.31,i*2.71);
     }
     solid(4.39,1.45,.65);
   }
@@ -177,10 +185,13 @@ export function furnishRecreation({aim,piece,solid,bench,picnic,m,sphere,ring}){
     const canvas=document.createElement('canvas');canvas.width=512;canvas.height=152;
     const ctx=canvas.getContext('2d');
     ctx.fillStyle='#294c43';ctx.fillRect(0,0,512,152);ctx.strokeStyle='#b4ab81';ctx.lineWidth=4;ctx.strokeRect(7,7,498,138);
-    ctx.fillStyle='#dac79c';ctx.font='23px sans-serif';ctx.textAlign='center';ctx.fillText('C A D I    /    R E C R E I O',256,49);
-    ctx.fillStyle='#f0e8cf';ctx.font='bold 37px sans-serif';ctx.fillText(label,256,109,461);
+    ctx.fillStyle='#dac79c';ctx.font='bold 23px Georgia,serif';ctx.textAlign='center';ctx.fillText('C A D I    /    R E C R E I O',256,49);
+    ctx.fillStyle='#f0e8cf';ctx.font='bold 39px Georgia,serif';ctx.fillText(label,256,109,461);
+    age(ctx,Math.round(x*311),1.78);
+    for(const side of [-1,1])for(const dx of [-.83,.83])for(const y of [1.35,1.79])
+      piece(m.brass,dx,y,side*.062,.032,.032,.017,sphere);
     const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;
-    const signMat=new T.MeshStandardMaterial({map:tex,roughness:.89});
+    const signMat=new T.MeshStandardMaterial({map:tex,bumpMap:tex,bumpScale:.0011,roughness:.89});
     piece(signMat,0,1.57,.058,1.78,.578,1,new T.PlaneGeometry(1,1));
     piece(signMat,0,1.57,-.058,1.78,.578,1,new T.PlaneGeometry(1,1),0,0,Math.PI);
     solid(1.87,.14,1.88);

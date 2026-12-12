@@ -52,7 +52,8 @@ export function fitHair(skull,face,material,style,hat){
     const start=pos.length/3,angles=clip.map(v=>.5+Math.atan2(v.a.x,v.a.z)/(Math.PI*2));
     for(const [j,v] of clip.entries()){
       const shell=hat?.0025:style==='curl'?.0065:.0048;
-      const offset=shell*(.34+.66*T.MathUtils.smoothstep(v.d,0,.012));
+      const lock=1+.16*Math.sin(123*angles[j]+v.a.y*31)+.10*Math.cos(273*angles[j]-v.a.y*42);
+      const offset=shell*(.30+.84*T.MathUtils.smoothstep(v.d,0,.012))*lock;
       const q=v.a.clone().addScaledVector(v.normal,offset);
       pos.push(q.x,q.y,q.z);norm.push(v.normal.x,v.normal.y,v.normal.z);
       let u=angles[j];if(Math.max(...angles)-Math.min(...angles)>.5&&u<.5)u+=1;
@@ -77,11 +78,11 @@ const eyes=new Map();
 function eyeMap(tint){
   if(eyes.has(tint))return eyes.get(tint);
   const tex=canvasTexture(128,64,g=>{
-    const wash=g.createLinearGradient(0,0,0,64);wash.addColorStop(0,'#95837a');wash.addColorStop(.56,'#d2c6b9');wash.addColorStop(1,'#bfa9a0');
+    const wash=g.createLinearGradient(0,0,0,64);wash.addColorStop(0,'#95837a');wash.addColorStop(.56,'#ae9d8b');wash.addColorStop(1,'#826a60');
     g.fillStyle=wash;g.fillRect(0,0,128,64);
     const iris=g.createRadialGradient(64,31,3,64,31,23);
     iris.addColorStop(0,'#211917');iris.addColorStop(.45,tint);iris.addColorStop(.82,tint);iris.addColorStop(1,'#302722');
-    g.save();g.translate(64,31);g.scale(.91,1.82);g.translate(-64,-31);
+    g.save();g.translate(64,31);g.scale(1.24,1.64);g.translate(-64,-31);
     g.fillStyle=iris;g.beginPath();g.arc(64,31,21,0,Math.PI*2);g.fill();
     g.fillStyle='#211d19';g.beginPath();g.arc(64,31,9,0,Math.PI*2);g.fill();
     g.fillStyle='#d8d1c2';g.beginPath();g.arc(60,25,2.4,0,Math.PI*2);g.fill();g.restore();
@@ -111,19 +112,35 @@ export function skinDepth(face){
   };
 }
 export function fitEye(skull,s,depth,iris){
-  const pos=[],uv=[],tri=[],close=[],nx=14,ny=6;
-  for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){
-    const u=i/nx,v=j/ny,arch=Math.sin(u*Math.PI);
-    const x=s*(.022+.030*u),axis=.1417-.0025*u;
-    const y=axis+arch*(-.0038+.0092*v);
-    pos.push(x,y,depth(x,y)+.0009+.0013*arch*Math.sin(v*Math.PI));uv.push(u,(y-axis)/.010+.44);
-    close.push(0,(axis-.0015*arch-y)*.98,-.0009*arch);
-    if(i&&j){const k=j*(nx+1)+i;tri.push(k-nx-2,k-nx-1,k-1,k-nx-1,k,k-1);}
+  const pos=[],uv=[],tri=[],close=[],normals=[],nx=22,ny=8;
+  const axis=.1405;
+  // Fit a continuous cornea between both canthi. Sampling the skin at every fragment
+  // used to pull the pupils back inside the head on the steeper parts of the eyelid.
+  const inner=depth(s*.021,axis),outer=depth(s*.052,axis);
+  const lid=[];
+  for(let i=0;i<=nx;i++){
+    const u=i/nx,arch=Math.sin(u*Math.PI)**.74,x=s*(.021+.031*u);
+    const z=Math.max(T.MathUtils.lerp(inner,outer,u)+arch*.0046,depth(x,axis),depth(x,axis+.004),depth(x,axis-.0035))+.0012;
+    lid.push({x,z,u,arch});
   }
-  const g=geometry(pos,uv,tri);g.morphTargetsRelative=true;
+  for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){
+    const {x,z,u,arch}=lid[i],v=j/ny;
+    const y=axis+.0009*(u-.5)+arch*(-.0036+.0089*v);
+    pos.push(x,y,z+.0015*arch*Math.sin(v*Math.PI));
+    normals.push(s*(u-.34)*.67,(v-.5)*.43,.947);
+    uv.push(s>0?u:1-u,(y-axis)/.011+.49);
+    close.push(0,(axis-.0015*arch-y)*.98,-.0012*arch);
+    if(i&&j){
+      const k=j*(nx+1)+i;
+      const face=[k-nx-2,k-nx-1,k-1,k-nx-1,k,k-1];
+      tri.push(...(s>0?face:face.reverse()));
+    }
+  }
+  const g=geometry(pos,uv,tri,normals);g.morphTargetsRelative=true;
   g.morphAttributes.position=[new T.Float32BufferAttribute(close,3)];
-  const m=new T.MeshStandardMaterial({map:eyeMap(iris),side:T.DoubleSide,roughness:.56});
-  return part(skull,g,m);
+  const m=new T.MeshStandardMaterial({map:eyeMap(iris),roughness:.61});
+  const eye=part(skull,g,m);eye.receiveShadow=false;
+  return eye;
 }
 const patches=new Map();
 export function insignia(label){
@@ -141,7 +158,9 @@ export function serviceCap(skull,cloth,leather,badge){
     const a=i*Math.PI/18;v.push(Math.cos(a)*w,y+.003*Math.sin(a),Math.sin(a)*d);uv.push(i/36,j/6);
     if(i&&j){const k=j*37+i;idx.push(k-38,k-1,k-37,k-37,k-1,k);}
   }
-  const crown=part(skull,geometry(v,uv,idx),cloth);crown.castShadow=true;
+  const crown=part(skull,geometry(v,uv,idx),cloth);
+  const piping=new T.TorusGeometry(.09,.0018,5,36).rotateX(Math.PI/2);
+  const band=part(skull,piping,leather);band.scale.z=1.13;band.position.y=.233;crown.castShadow=true;
   const bill=[],tx=[],faces=[];
   for(let j=0;j<2;j++)for(let i=0;i<=20;i++){
     const u=i/10-1,arch=Math.sqrt(Math.max(0,1-u*u)),x=u*.087,z=.021+arch*(.074+j*.042);

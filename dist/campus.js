@@ -1,3 +1,5 @@
+import {roads} from './landscape.js';
+import {treeStem,barkFinish,leafFinish,spray,twig,foliage} from './relief.js';
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -6,8 +8,6 @@ import {surface} from './graphics.js';
 
 const block=new T.BoxGeometry(1,1,1),rounded=new RoundedBoxGeometry(1,1,1,2,.10);
 const round=new T.CylinderGeometry(.5,.5,1,18);
-const trunkShape=new T.CylinderGeometry(.22,.48,1,7);
-const crownShape=new T.IcosahedronGeometry(1,1);
 const c=(x,z)=>[x*CELL,z*CELL];
 const matte=(color,p={})=>new T.MeshStandardMaterial({color,roughness:.85,...p});
 const paint=(color,roughness=.32)=>new T.MeshPhysicalMaterial({color,roughness,metalness:.31,clearcoat:.84,clearcoatRoughness:.24});
@@ -55,23 +55,15 @@ function setTransform(helper,transform,pos,scale,yaw,tilt=0){
 }
 export function buildLandscape(scene){
   const exterior=new T.Group();exterior.name='Campus exterior e mata';scene.add(exterior);
-  const bark=matte(0x252520),foliage=matte(0x172923),asphalt=surface(matte(0x556164),'asphalt',{bump:.55,rough:.78});
-  const grass=surface(matte(0x303c32),'concrete',{bump:.81});const curb=surface(matte(0x79817c),'concrete',{bump:1.0});
-  const street=matte(0x7d7a61,{roughness:.81}),steel=matte(0x3d4850,{metalness:.48,roughness:.48});
+  const strip=roads(exterior);
+  const steel=matte(0x3d4850,{metalness:.48,roughness:.48});
   const [cx]=c((W-1)/2,0);
   // Leave an opening underneath both playgrounds so the landscape never cuts across a sunken pond.
   const left=cx-(W*CELL+78)/2,right=cx+(W*CELL+78)/2;
-  const strip=(a,b,c,d)=>{if(b>a&&d>c)shape(exterior,grass,(a+b)/2,-.265,(c+d)/2,b-a,.41,d-c,block);};
   const parkWest=33.5*CELL,parkEast=48.5*CELL,advWest=77.5*CELL,advEast=110.5*CELL;
   strip(left,right,-57.5,2.5*CELL);strip(left,right,19.5*CELL,157.5);
   strip(left,parkWest,2.5*CELL,19.5*CELL);strip(parkEast,advWest,2.5*CELL,19.5*CELL);
   strip(advEast,right,2.5*CELL,19.5*CELL);strip(parkWest,parkEast,10.5*CELL,19.5*CELL);
-  shape(exterior,asphalt,25.5*CELL,-.09,44.77*CELL,111,.15,17.2,block);
-  shape(exterior,curb,25.5*CELL,-.064,40.91*CELL,108,.19,4.1,block);
-  shape(exterior,asphalt,25.5*CELL,-.045,48.85*CELL,14.6,.14,14.3,block);
-  for(const x of [5,9.5,14,18.5,33,37.5,42,46.5])for(let k=0;k<3;k++){
-    shape(exterior,street,(x+k*.86)*CELL,.008,44.55*CELL,.052,.014,4.7,block);
-  }
   const trees=[];
   for(let i=0;i<240;i++){
     const side=i%4,angle=forestRng()*Math.PI*2;
@@ -82,19 +74,46 @@ export function buildLandscape(scene){
     if(side===3){x=(forestRng()*(W+9)-5)*CELL;z=(H+8+forestRng()*9)*CELL;}
     trees.push([x,z,3.7+forestRng()*8.3,.68+forestRng()*.90,angle,forestRng()]);
   }
-  const trunks=new T.InstancedMesh(trunkShape,bark,trees.length),crowns=new T.InstancedMesh(crownShape,foliage,trees.length*3);
-  const m=new T.Matrix4(),helper=new T.Object3D();
-  trees.forEach(([x,z,h,mass,a,v],i)=>{
-    trunks.setMatrixAt(i,setTransform(helper,m,[x,h*.39,z],[mass*.51,h*.83,mass*.51],a,v*.11-.05));
-    for(let j=0;j<3;j++){
-      const sway=(j-1)*mass*1.04;
-      crowns.setMatrixAt(i*3+j,setTransform(helper,m,[x+Math.cos(a)*sway,h*(.71+j*.13),z+Math.sin(a)*sway],
-        [mass*(1.66-j*.19),h*(.225-j*.026),mass*(1.52-j*.17)],a+j*.75,.15));
-      const color=new T.Color().setHSL(.28+v*.13,.24,.29+v*.23);
-      crowns.setColorAt(i*3+j,color);
-    }
-  });
-  exterior.add(trunks,crowns);
+  // Foreground trees frame the west and north windows without entering the school.
+  for(let z=34;z<=41;z+=2)trees.push([-.45*CELL,z*CELL,6.9+forestRng()*3,1.22,forestRng()*6,.8]);
+  for(let x=34;x<49;x+=2)trees.push([x*CELL,1.1*CELL,6+forestRng()*3.8,1.08,x,.8]);
+  const fork=new T.CylinderGeometry(.18,.49,1,6,1,true);
+  const limb=new T.Object3D(),up=new T.Vector3(0,1,0);
+  // Divide the perimeter into local batches. A view from one window only needs the nearby strip.
+  const groves=new Map();
+  for(const tree of trees){
+    const key=[Math.floor(tree[0]/32),Math.floor(tree[1]/32)].join(',');
+    if(!groves.has(key))groves.set(key,[]);
+    groves.get(key).push(tree);
+  }
+  const stem=treeStem(),helper=new T.Object3D(),m=new T.Matrix4();
+  for(const group of groves.values()){
+    const trunks=new T.InstancedMesh(stem,barkFinish,group.length);
+    const branches=new T.InstancedMesh(fork,barkFinish,group.length*3);
+    const crowns=new T.InstancedMesh(spray,leafFinish,group.length*12);
+    group.forEach(([x,z,h,mass,a,v],i)=>{
+      const width=mass*.51;
+      trunks.setMatrixAt(i,setTransform(helper,m,[x,h*.30-.08,z],[width,h*.61,width],a));
+      for(let j=0;j<3;j++){
+        const angle=a+j*2.094,r=mass*(1.01+.18*j);
+        const start=new T.Vector3(x,h*(.34+.05*j),z);
+        const end=new T.Vector3(x+Math.cos(angle)*r,h*(.65+.066*j),z+Math.sin(angle)*r);
+        const axis=end.clone().sub(start);
+        limb.position.copy(start).lerp(end,.5);
+        limb.scale.set(width*.51,axis.length(),width*.51);
+        limb.quaternion.setFromUnitVectors(up,axis.normalize());limb.updateMatrix();
+        branches.setMatrixAt(i*3+j,limb.matrix);
+        for(let k=0;k<4;k++){
+          const index=i*12+j*4+k;
+          crowns.setMatrixAt(index,setTransform(helper,m,[end.x+.41*Math.sin(angle+k),end.y+.042*h*k,end.z+.42*Math.cos(k+angle)],
+            [mass*(3.9+.21*k),h*(.48+.055*k),mass*1.9],angle+k*1.16,.18-.31*k));
+          crowns.setColorAt(index,new T.Color().setHSL(.21+v*.11,.19,.42+v*.26));
+        }
+      }
+    });
+    trunks.receiveShadow=branches.receiveShadow=crowns.receiveShadow=true;
+    exterior.add(trunks,branches,crowns);
+  }
   for(const x of [9,17,33,42]){
     const lx=x*CELL,lz=43*CELL;
     shape(exterior,steel,lx,2.30,lz,.105,4.63,.105,round);
@@ -108,7 +127,40 @@ export function buildLandscape(scene){
 const frame=surface(matte(0x637376,{metalness:.59}),'rust',{metal:.65,bump:.48});
 const seal=matte(0x202625);
 const paneGeometry=new T.PlaneGeometry(.811,.475),crackGeometry=new T.PlaneGeometry(.802,.472);
-const glazing=new T.MeshPhysicalMaterial({color:0x809ba7,roughness:.15,metalness:.25,clearcoat:1,transparent:true,opacity:.22,depthWrite:false,side:T.DoubleSide});
+function weatheredGlass(){
+  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=256;
+  const ctx=canvas.getContext('2d'),rng=rngFrom(8127);
+  ctx.fillStyle='#647a8540';ctx.fillRect(0,0,512,256);
+  for(let i=0;i<90;i++){
+    const x=rng()*512,y=rng()*256;
+    const streak=ctx.createLinearGradient(x,y,x,y+85);
+    streak.addColorStop(0,'#b5c2bb36');streak.addColorStop(1,'#72858b00');
+    ctx.fillStyle=streak;ctx.fillRect(x,y,1+rng()*3,30+rng()*115);
+  }
+  for(let i=0;i<740;i++){
+    const x=rng()*512,y=rng()*256,r=.45+Math.pow(rng(),4)*2.45;
+    ctx.fillStyle='#131e2268';ctx.beginPath();ctx.ellipse(x,y,r*.77,r*1.19,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#e3eeecc2';ctx.fillRect(x-r*.38,y+r*.36,r*.78,.83);
+  }
+  for(let i=0;i<17;i++){
+    ctx.strokeStyle='rgba(111,109,87,'+(.17*(1-i/17))+')';
+    ctx.strokeRect(i,i,512-2*i,256-2*i);
+  }
+  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
+  return new T.MeshStandardMaterial({map,bumpMap:map,bumpScale:.00047,roughness:.24,transparent:true,
+    depthWrite:false,side:T.DoubleSide,emissive:0x658591,emissiveMap:map,emissiveIntensity:.42});
+}
+const glazing=weatheredGlass();
+const fastener=surface(matte(0xc99e60),'rust',{bump:.51,metal:.42,rough:.6});
+const limestone=surface(matte(0xc4bcac),'spall',{bump:1.08,rough:.94});
+const shardShape=new T.Shape();
+shardShape.moveTo(-.402,-.237);
+for(const [x,y] of [[-.402,.236],[-.318,.236],[-.34,.115],[-.27,.058],[-.295,-.112],[-.164,-.03],
+  [-.112,-.19],[.035,-.165],[.099,-.078],[.14,-.124],[.217,-.114],[.295,.085],[.31,.03],[.403,.178],[.403,-.237]])shardShape.lineTo(x,y);
+shardShape.closePath();
+const shards=new T.ExtrudeGeometry(shardShape,{depth:.004,bevelEnabled:false});
+const shardGlass=glazing.clone();shardGlass.opacity=.9;shardGlass.emissiveIntensity=.71;
+const rivet=new T.CylinderGeometry(.5,.5,1,8).rotateX(Math.PI/2);
 let crackMaterial;
 function cracks(){
   if(crackMaterial)return crackMaterial;
@@ -139,9 +191,23 @@ function windowAssembly(parent,x,z,yaw,seed){
   shape(g,frame,0,.04,.073,1.71,.034,.087);
   shape(g,seal,0,-.57,.181,1.87,.079,.400);
   shape(g,frame,0,-.55,.222,1.91,.032,.431);
+  shape(g,limestone,0,-.622,.108,1.98,.102,.481,block);
+  for(const d of [.115,.182])shape(g,frame,0,-.482,d,1.63,.027,.023,block);
+  for(const x of [-.78,0,.78]){
+    shape(g,seal,x,0,.106,.011,.98,.02,block);
+    for(const y of [-.436,.433])shape(g,fastener,x,y,.132,.018,.022,.016,rivet);
+  }
+  for(const y of [-.168,.193]){
+    shape(g,fastener,-.023,y,.142,.062,.124,.018,block);
+    shape(g,seal,-.017,y,.162,.024,.069,.047,block);
+    shape(g,fastener,.042,y,.194,.119,.026,.032,block);
+  }
   for(const xx of [-.423,.420]){
     for(const yy of [-.236,.278]){
-      if(seed%5===0&&xx>0&&yy<0)continue;
+      if(seed%5===0&&xx>0&&yy<0){
+        const broken=new T.Mesh(shards,shardGlass);broken.position.set(xx,yy,.024);g.add(broken);
+        continue;
+      }
       const pane=new T.Mesh(paneGeometry,glazing);
       pane.position.set(xx,yy,.02);g.add(pane);
       if((seed+(yy<0?3:0)+(xx>0?2:0))%4===0){
@@ -160,7 +226,7 @@ export function installWindows(school,windows){
   windowGroup.updateMatrixWorld(true);
   const groups=new Map();
   windowGroup.traverse(piece=>{
-    if(!piece.isMesh||piece.material.transparent)return;
+    if(!piece.isMesh)return;
     const x=Math.floor(piece.matrixWorld.elements[12]/18),z=Math.floor(piece.matrixWorld.elements[14]/18);
     const key=[x,z,piece.geometry.uuid,piece.material.uuid].join(':');
     if(!groups.has(key))groups.set(key,[]);
@@ -169,13 +235,15 @@ export function installWindows(school,windows){
   for(const pieces of groups.values()){
     const first=pieces[0],batch=new T.InstancedMesh(first.geometry,first.material,pieces.length);
     pieces.forEach((piece,i)=>{batch.setMatrixAt(i,piece.matrixWorld);piece.removeFromParent();});
-    batch.castShadow=batch.receiveShadow=true;school.add(batch);
+    batch.castShadow=batch.receiveShadow=!first.material.transparent;
+    if(first.material.transparent){batch.renderOrder=first.material===crackMaterial?2:1;batch.material.forceSinglePass=true;}
+    school.add(batch);
   }
-  school.add(windowGroup);
+
 }
 
 export function dressOpenAreas(school,obstacles){
-  const turf=surface(matte(0x384a32),'concrete',{bump:.88});
+  const turf=surface(matte(0x86995a),'turf',{bump:.88});
   const rubber=surface(matte(0x654d40),'asphalt',{bump:.70});
   const wood=surface(matte(0x664f34),'wood',{bump:.81});
   const metal=surface(matte(0x4d645e),'rust',{metal:.64,bump:.71});
@@ -197,7 +265,13 @@ export function dressOpenAreas(school,obstacles){
     shape(school,stone,xx,.19,zz,w,.39,d);
     shape(school,turf,xx,.405,zz,w-.25,.065,d-.263);
     barrier(xx,zz,w,d,.45);
-    for(let j=0;j<7;j++)shape(school,turf,xx+(j-3)*w/8,.53+(j%3)*.14,zz,.70,.48+(j%3)*.21,.91,crownShape);
+    const plants=new T.InstancedMesh(twig,foliage,28),pose=new T.Object3D();
+    for(let i=0;i<28;i++){
+      pose.position.set(xx+(i%7-3)*w/8,.78+.078*Math.sin(i*3),zz+.23*Math.cos(i));
+      pose.scale.set(.97,.78+.17*Math.sin(i*5),.67);pose.rotation.set(.11+i%4*.23,i*2.4,.12);
+      pose.updateMatrix();plants.setMatrixAt(i,pose.matrix);
+    }
+    plants.receiveShadow=true;school.add(plants);
   }
   for(const [x,z] of [[18.78,16.66],[29.86,16.66],[27,19.04],[39,8.7],[45.5,8.7]])bench(...c(x,z));
   // Four tiers face the courtyard, split by access stairs and handrails.
@@ -252,11 +326,8 @@ export function dressOpenAreas(school,obstacles){
 
 export function markCourt(school){
   const [x,z]=c(...pitchDimensions.center),a=pitchDimensions.length/2,b=pitchDimensions.width/2,y=.017;
-  const line=new T.MeshBasicMaterial({color:0xb6bbab}),metal=matte(0x968d77,{roughness:.57,metalness:.42}),blue=matte(0x354754,{roughness:.64});
+  const metal=matte(0x968d77,{roughness:.57,metalness:.42}),blue=matte(0x354754,{roughness:.64});
   const net=new T.LineBasicMaterial({color:0x656f66,opacity:.69,transparent:true,depthWrite:false});
-  for(const dz of [-b,b])shape(school,line,x,y,z+dz,a*2,.018,.068,block);
-  for(const dx of [-a,0,a])shape(school,line,x+dx,y,z,.068,.018,b*2,block);
-  const ring=new T.Mesh(new T.RingGeometry(2.945,3.015,64),line);ring.rotation.x=-Math.PI/2;ring.position.set(x,y+.008,z);school.add(ring);
   for(const s of [-1,1]){
     const gx=x+s*a,back=gx+s*.88,seg=[];
     for(const dz of [-1.5,1.5]){
@@ -274,8 +345,6 @@ export function markCourt(school){
     }
     const geometry=new T.BufferGeometry();
     geometry.setAttribute('position',new T.Float32BufferAttribute(seg,3));school.add(new T.LineSegments(geometry,net));
-    const arc=new T.Mesh(new T.RingGeometry(4.97,5.04,40,1,s<0?-Math.PI/2:Math.PI/2,Math.PI),line);
-    arc.rotation.x=-Math.PI/2;arc.position.set(gx,y+.008,z);school.add(arc);
   }
   for(const zz of [3.0,5.0,7.0,9.0]){
     const z=zz*CELL;
@@ -360,6 +429,24 @@ export function buildArrival(exterior){
   shape(car,trim,0,1.548,-.205,1.08,.101,.242);
   shape(car,new T.MeshStandardMaterial({color:0x725f56,emissive:0x6d4a32,emissiveIntensity:.19}),0,1.589,-.205,1.03,.063,.198);
   attach(car,trim,[.52,1.521,-.48],[.53,1.881,-.69],.012);
+  const wing=new T.TorusGeometry(.365,.028,6,30,Math.PI).rotateY(Math.PI/2);
+  const hub=new T.CylinderGeometry(.011,.011,.009,6).rotateZ(Math.PI/2);
+  for(const side of [-1,1]){
+    for(const z of [-1.38,1.35])shape(car,trim,side*.954,.339,z,1,1,1,wing);
+    for(const z of [-.967,.054,.996])shape(car,trim,side*.941,.618,z,.008,.496,.011,block);
+    for(const z of [-1.70,1.67])shape(car,trim,side*.896,.492,z,.014,.045,.25);
+    shape(car,trim,side*.846,.938,.4,.021,.021,.935);
+    shape(car,alloy,side*.945,.49,0,.036,.031,1.96);
+    shape(car,trim,side*.76,.886,1.72,.016,.012,.74,block).rotation.x=.123;
+    const beacon=new T.MeshStandardMaterial({color:side<0?0x9e211a:0x1f4f98,emissive:side<0?0xd01a06:0x0637bb,emissiveIntensity:.55,metalness:.23,roughness:.23});
+    shape(car,beacon,side*.34,1.61,-.20,.33,.079,.202);
+  }
+  const contact=document.createElement('canvas');contact.width=contact.height=128;
+  const g=contact.getContext('2d'),fade=g.createRadialGradient(64,64,2,64,64,64);
+  fade.addColorStop(0,'rgba(0,0,0,.96)');fade.addColorStop(.61,'rgba(0,0,0,.78)');fade.addColorStop(1,'rgba(0,0,0,0)');
+  g.fillStyle=fade;g.fillRect(0,0,128,128);
+  const shadow=new T.Mesh(new T.PlaneGeometry(3.29,6.14),new T.MeshBasicMaterial({map:new T.CanvasTexture(contact),transparent:true,depthWrite:false}));
+  shadow.rotation.x=-Math.PI/2;car.add(shadow);
   const wheels=[];
   for(const x of [-.891,.891])for(const z of [-1.38,1.35]){
     const steering=new T.Group(),spin=new T.Group();steering.position.set(x,.325,z);steering.add(spin);car.add(steering);
@@ -375,6 +462,10 @@ export function buildArrival(exterior){
       m.rotation.x=a;
     }
     shape(spin,alloy,Math.sign(x)*.165,0,0,.112,.039,.112,round).rotation.z=Math.PI/2;
+    for(let i=0;i<5;i++){
+      const a=i*Math.PI*.4;
+      shape(spin,trim,Math.sign(x)*.186,Math.cos(a)*.037,Math.sin(a)*.037,1,1,1,hub);
+    }
     wheels.push({steering,spin,front:z>0});
   }
   const headlights=new T.SpotLight(0xffe0ab,91,24,.30,.73,2);
@@ -402,6 +493,7 @@ export function buildArrival(exterior){
     car.position.copy(location);
     car.rotation.set(-.022*smooth(.66,.91,u)*(1-smooth(.92,1,u)),heading,
       T.MathUtils.clamp(wheelAngle*.045,-.055,.055));
+    shadow.rotation.set(-Math.PI/2-car.rotation.x,car.rotation.z,0);
     rear.emissiveIntensity=1.0+2.17*smooth(.60,.91,u);
     wheels.forEach(({steering,spin,front})=>{
       steering.rotation.y=front?T.MathUtils.clamp(wheelAngle,-.42,.42):0;

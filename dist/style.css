@@ -280,3 +280,23 @@ body.tape-on #touch-controls{left:max(calc(var(--tape-edge) + .35rem),env(safe-a
 @media(pointer:coarse){
  #toast{top:auto;bottom:calc(clamp(100px,21vmin,124px) + .8rem);max-width:min(64vw,38rem);width:max-content;white-space:normal;text-align:center;transform:translateX(-50%)}
 }
+
+/* Printed case file and the cold spill from the corridor fixture. */
+.menu{isolation:isolate}
+.menu::before,.menu::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:0}
+.menu::before{background:radial-gradient(ellipse 22% 52% at 81% 16%,#99deff25,transparent 88%);mix-blend-mode:screen}
+.menu::after{background:url('./assets/tape-noise.png');opacity:.032;mix-blend-mode:screen}
+.menu h1{filter:drop-shadow(0 4px 12px #030405ad);color:#e5dfcc}
+.menu h1>span,.menu h1 strong{width:fit-content;max-width:100%;background:linear-gradient(175deg,#fff4dc 12%,#988e7c 88%),url('./assets/surfaces/moss-plaster.webp') center/410px;background-blend-mode:hard-light;background-clip:text;-webkit-background-clip:text;color:transparent;padding-right:.035em}
+.menu h1 strong{background-image:linear-gradient(174deg,#ddd3bf,#887c72 90%),url('./assets/surfaces/moss-plaster.webp')}
+.menu h1 .one{color:#be5141}
+.menu nav button{background:linear-gradient(95deg,#141b1cf5,#080d10eb 67%,#0b1011dd),url('./assets/tape-noise.png');background-blend-mode:multiply;border-color:#88755744;border-left:2px solid #947d61;color:#d5cbb9;text-shadow:0 2px 4px #000}
+.menu nav button#new{background:linear-gradient(92deg,#87332b,#491512),url('./assets/surfaces/moss-plaster.webp') center 35%/cover;background-blend-mode:overlay;border:1px solid #984537;border-left:3px solid #faaf80}
+.menu nav button:hover,.menu nav button#new:hover{background-color:#843b32;color:#fff3df;border-left-color:#f1a87c;box-shadow:inset 0 0 32px #cf6b4a4a}
+.menu .tagline{font-family:var(--caption);font-style:italic;color:#d0c6b4}
+#vignette{background:radial-gradient(ellipse at center,transparent 42%,#080a0a18 74%,#02040450)}
+#cinema .caption{text-shadow:0 2px 6px #000,0 0 22px #050808}
+@media(prefers-reduced-motion:no-preference){
+  .menu::before{animation:fluorescent 10.2s linear infinite}
+  @keyframes fluorescent{0%,22%,25%,71%,74%,100%{opacity:.83}24%,73%{opacity:.16}46%,93%{opacity:.59}}
+}

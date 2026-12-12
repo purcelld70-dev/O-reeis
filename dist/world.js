@@ -1,3 +1,6 @@
+import {repairCostume} from './costume.js';
+import {age} from './patina.js';
+import {slab,reliefAt,courtFinish,lawnFinish,tuft,tuftMat} from './ground.js';
 import {workstations,floorTraces,fieldTorch} from './campus-props.js';
 import * as T from 'three';
 import {tr} from './locale.js';
@@ -13,10 +16,11 @@ import {journals} from './journals.js';
 import {studentSet} from './student-furniture.js';
 import {handheldCamcorder} from './handheld.js';
 import {buildParkGround} from './park-ground.js';
-import {caioClips} from './caio-motion.js';
+import {caioClips,watch} from './caio-motion.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
-import {erodedFloor,eastGrounds,boardX} from './layout.js';
+import {reliefPanel} from './relief.js';
+import {hasWindow,erodedFloor,eastGrounds,boardX} from './layout.js';
 import {surface,installGraphics} from './graphics.js';
 import {dressSchool} from './school-detail.js';
 import {createActor,animateActor} from './actors.js';
@@ -44,7 +48,10 @@ function damagedPlaster(){
   const outline=[[-.65,-.33],[-.53,-.54],[-.30,-.56],[-.10,-.47],[.10,-.61],[.41,-.44],[.44,-.29],[.60,-.19],[.59,.07],[.48,.13],[.32,.39],[.03,.43],[-.17,.54],[-.38,.37],[-.39,.24],[-.60,.18],[-.64,-.04],[-.52,-.14]];
   const edge=outline.flatMap(([x,y],i)=>{
     const [nx,ny]=outline[(i+1)%outline.length];
-    return [[x,y],[(x+nx)*.5+.032*Math.sin(i*37),(y+ny)*.5+.039*Math.cos(i*29)]];
+    return Array.from({length:6},(_,j)=>{
+      const t=j/6,n=i*6+j;
+      return [T.MathUtils.lerp(x,nx,t)+.018*Math.sin(n*37),T.MathUtils.lerp(y,ny,t)+.026*Math.cos(n*29)];
+    });
   });
   hole.moveTo(...edge[0]);for(const pair of edge.slice(1))hole.lineTo(...pair);hole.closePath();
   shape.holes.push(hole);
@@ -64,8 +71,9 @@ function placard(text,{fg='#e1dabc',bg='#182521',size=50,width=512,lines}={}){
   const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
   const paint=()=>{
   ctx.fillStyle=bg;ctx.fillRect(0,0,c.width,c.height);ctx.strokeStyle='#879a81';ctx.lineWidth=4;ctx.strokeRect(8,8,c.width-16,c.height-16);
-  ctx.fillStyle=fg;ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold '+size+'px monospace';
+  ctx.fillStyle=fg;ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold '+size+(lines?'px monospace':'px Georgia,serif');
   (lines||[text]).forEach((s,i,a)=>ctx.fillText(tr(s),c.width/2,(i+1)*c.height/(a.length+1),c.width-30));
+    if(!lines)age(ctx,text.length*27);
     tex.needsUpdate=true;
   };
   paint();document.addEventListener('cma-language',paint);
@@ -75,8 +83,26 @@ function sign(parent,words,pos,sx=1.31,sy=.28,angle=0,style={}){
   const plane=make(parent,new T.PlaneGeometry(1,1),placard(words,style),pos.x,pos.y,pos.z,sx,sy,1,angle);
   return plane;
 }
-for(const name of ['wall','wallWarm','ceiling','trim','edge'])surface(palette[name],'concrete',{bump:name==='wall'?1.08:.62,rough:.99});
-for(const name of ['tile','classroom','court','office','canteen'])surface(palette[name],'tile',{wet:true,bump:.42,rough:.88});
+surface(palette.wall,'moss-plaster',{bump:1.26,rough:.94});
+palette.wall.color.setHex(0xadb7ad);
+surface(palette.wallWarm,'exposed-brick',{bump:1.12,rough:.98});
+palette.wallWarm.color.setHex(0xbdb8a8);
+for(const name of ['ceiling','trim','edge'])surface(palette[name],'concrete',{bump:.62,rough:.99});
+for(const [name,tone] of Object.entries({tile:0xafbbb7,classroom:0xc8b99e,office:0xaba499,canteen:0xa3b3aa})){
+  palette[name].color.setHex(tone);
+  surface(palette[name],'flagstone',{wet:true,bump:1.09,rough:.96});
+}
+const exposedFace=palette.wallWarm.clone();
+exposedFace.onBeforeCompile=s=>{
+  s.uniforms.intact={value:palette.wall.map};
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D intact;')
+  .replace('#include <map_fragment>',`#include <map_fragment>
+    vec3 plaster=texture2D(intact,vMapUv).rgb;
+    float edge=min(vMapUv.x,1.-vMapUv.x);
+    float chip=smoothstep(.085,.26,edge+.48*plaster.r-.38*diffuseColor.r);
+    diffuseColor.rgb=mix(plaster*vec3(.49,.48,.41),diffuseColor.rgb,chip);
+  `);
+};
 surface(palette.structure,'spall',{bump:1.25,rough:.99});
 surface(palette.desk,'veneer',{bump:.48,rough:.86});
 for(const name of ['steel','lock','rust'])surface(palette[name],'rust',{metal:.56,bump:.84,rough:.94});
@@ -98,7 +124,7 @@ export function buildWorld(container,quality='cinema',progress){
 function* assemble(container,quality){
   const scene=new T.Scene();
   scene.background=new T.Color(0x090f12);
-  scene.fog=new T.FogExp2(0x18252c,.017);
+  scene.fog=new T.FogExp2(0x1c2c37,.017);
   const renderer=new T.WebGLRenderer({antialias:quality!=='low',alpha:false,preserveDrawingBuffer:false,powerPreference:'high-performance'});
   renderer.setSize(innerWidth,innerHeight,false);
   renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.23;
@@ -121,15 +147,15 @@ function* assemble(container,quality){
   scene.add(school);
   const entries=new Map(),fixtures=[],wallDamage=[];
   const batch=(mat,pos,size,rotation=0,geo=cube)=>{
-    const span=geo===cube?29:12;
+    const span=geo===cube||geo===tuft||geo.userData.pavement?29:12;
     const id=[mat.uuid,geo.id,Math.floor(pos[0]/span),Math.floor(pos[2]/span)].join(':');
     if(!entries.has(id))entries.set(id,{mat,geo,records:[]});
     entries.get(id).records.push([pos,size,rotation]);
   };
   const obstacles=[],windows=[],parkCells=[];
   const entryCircuit=indoorCircuit(25,37);
-  const concreteYard=surface(shade(0x5b6262),'asphalt',{bump:.84,rough:.97});
-  const courtFloor=surface(shade(0x485e70),'asphalt',{bump:.37,rough:.83,wet:true});
+  const concreteYard=surface(shade(0x9d9e94),'pavers',{bump:1.05,rough:.96,wet:true});
+  const courtFloor=courtFinish();
   const wetCourt=courtFloor.onBeforeCompile;
   courtFloor.onBeforeCompile=shader=>{
     wetCourt(shader);
@@ -149,12 +175,14 @@ function* assemble(container,quality){
   for(const material of [courtCeiling,courtUpper]){
     material.emissive.setHex(0x56646a);material.emissiveIntensity=.44;material.emissiveMap=material.map;
   }
-  const meadow=surface(shade(0xc4c3a7),'meadow',{bump:.76,rough:1});
-  meadow.emissive.setHex(0x7593a0);meadow.emissiveMap=meadow.map;meadow.emissiveIntensity=.105;
-  const outdoorFloorRuns=new Map();
-  const ground={bosque:meadow,aventura:concreteYard,pomar:meadow,secretary:palette.office,office:palette.office,canteen:palette.canteen,court:courtFloor,park:concreteYard,patio:concreteYard};
+  const meadow=lawnFinish();
+  const ground={bosque:meadow,aventura:meadow,pomar:meadow,secretary:palette.office,office:palette.office,canteen:palette.canteen,court:courtFloor,park:meadow,patio:concreteYard};
+  const low=quality==='low';
+  const tiles=slab('floor',low?8:16,.012),pitch=slab('gym',low?6:12,.011);
+  const lawn=slab('lawn',low?4:8,.034),pavers=slab('paving',low?6:12,.016);
   const grassBlades=[],tilePatches=new Map();
-  const soil=surface(shade(0x6d5842),'spall',{bump:.94,rough:1});
+  const stuccoPanel=reliefPanel(false,quality==='low'),masonryPanel=reliefPanel(true,quality==='low');
+  const soil=surface(shade(0x917a5a),'footpath',{bump:.94,rough:1});
   for(let z=0;z<H;z++)for(let x=0;x<W;x++){
     if(x===0&&z%6===0)yield 5+35*z/H;
     const zone=grid[z][x];if(!zone)continue;
@@ -188,21 +216,18 @@ function* assemble(container,quality){
       }
     }else if((zone==='park'||zone==='aventura')&&reliefCell(x,z)){
       parkCells.push([x,z]);
-    }else if(eastGrounds.has(zone)){
-      // One floor slab for each uninterrupted row. Garden paths and beds carry the close detail.
-      if(grid[z][x-1]!==zone||(zone==='aventura'&&reliefCell(x-1,z))){
-        let end=x;while(grid[z][end+1]===zone&&!(zone==='aventura'&&reliefCell(end+1,z)))end++;
-        for(let start=x;start<=end;start+=8){
-          const a=(start-.5)*CELL,b=(Math.min(end,start+7)+.5)*CELL;
-          const c=zz-CELL/2,d=zz+CELL/2,key=zone+':'+(start>>3)+':'+(z>>3);
-          if(!outdoorFloorRuns.has(key))outdoorFloorRuns.set(key,{points:[],uv:[],floorMaterial});
-          const run=outdoorFloorRuns.get(key);
-          for(const [wx,wz] of [[a,c],[a,d],[b,d],[a,c],[b,d],[b,c]]){
-            run.points.push(wx,0,wz);run.uv.push(wx/2.8,-wz/2.8);
-          }
+    }else{
+      const geo=court?pitch:floorMaterial===meadow?lawn:floorMaterial===concreteYard?pavers:tiles;
+      batch(floorMaterial,[xx,0,zz],[CELL,1,CELL],0,geo);
+      if(geo===lawn){
+        const seed=x*57+z*173;
+        for(let i=0;i<(zone==='park'?13:2);i++){
+          const a=seed+i*113.45;
+          const h=.06+.142*Math.sin(43*a)**2;
+          batch(tuftMat,[xx+Math.sin(a)*1.37,-.014,zz+Math.cos(a*7)*1.4],[h*1.42,h,h*1.42],a,tuft);
         }
       }
-    }else batch(floorMaterial,[xx,-.08,zz],[CELL+.01,.16,CELL+.01]);
+    }
     if(!open)batch(court?courtCeiling:palette.ceiling,[xx,roof,zz],[CELL+.03,.15,CELL+.03]);
     const axis=zone==='hall'&&(z===12||z===24||z===28||z===33);
     const aligned=zone==='hall'&&(x===14||x===35||x===25);
@@ -212,7 +237,7 @@ function* assemble(container,quality){
     if(chosen){
       const seed=x*19+z*13,active=powered;
       const warm=circuit?circuit.color===0xffcd91:seed%6===0||zone==='secretary';
-      fixtures.push({at:p(x,z,court?5.57:CEILING-.197),active,axis,warm,fault:!!circuit?.cycle,seed,circuit,zone,
+      fixtures.push({at:p(x,z+(circuit&&axis?.32:0),court?5.57:CEILING-.197),active,axis:circuit&&axis?false:axis,warm,fault:!!circuit?.cycle,seed,circuit,zone,
         color:court?0xe4ede7:circuit?.color??(warm?0xffb479:0xa4dafa),power:court?108:circuit?.power??0,
         hang:court?2.79:0,span:court?1.58:1});
     }
@@ -242,9 +267,7 @@ function* assemble(container,quality){
         continue;
       }
       const seed=(x*37+z*59+dx*151+dz*83+411)%79;
-      const facingOutside=!adjacent&&((x<=6&&dx<0)||(x>=46&&dx>0)||(z<=4&&dz<0)||frontage);
-      const isWindow=facingOutside&&!court&&((seed%4!==1&&roomTypes[zone]==='class')||zone==='entry'||seed%7===0);
-      if(isWindow){
+      if(hasWindow(x,z,dx,dz,seed)){
         batch(palette.wall,[cx,(2.537+CEILING)*.5,cz],dims(CEILING-2.537,.19));
         batch(palette.wallWarm,[cx,1.21,cz],dims(.36,.19));
         for(const offset of [-CELL*.457,CELL*.457]){
@@ -256,7 +279,11 @@ function* assemble(container,quality){
         batch(palette.structure,[cx+dx*.062,(1.04+CEILING)*.5,cz+dz*.062],dims(CEILING-1.04,.19));
         wallDamage.push([cx-dx*.062,2.12,cz-dz*.062,Math.atan2(-dx,-dz)]);
         batch(palette.wallWarm,[cx,(3.18+CEILING)*.5,cz],dims(CEILING-3.18,.25));
-      }else batch((x+z)%7===0?palette.wallWarm:palette.wall,[cx,(1.04+CEILING)*.5,cz],dims(CEILING-1.04,.14));
+      }else{
+        const exposed=seed%7===0||seed%11===0;
+        batch(exposed?exposedFace:palette.wall,[cx,(1.04+CEILING)*.5,cz],
+          [CELL+.026,CEILING-1.04,.14],Math.atan2(-dx,-dz),exposed?masonryPanel:stuccoPanel);
+      }
       if(court)batch(courtUpper,[cx,(CEILING+roof)*.5,cz],dims(roof-CEILING,.18));
       batch(palette.trim,[cx,.51,cz],dims(1.02,.145));
       batch(palette.edge,[cx,1.032,cz],dims(.055,.19));
@@ -446,12 +473,20 @@ function* assemble(container,quality){
     mesh.rotation.y=(i%3-1)*.24;mesh.visible=false;school.add(mesh);return mesh;
   });
   yield 51;
-  buildParkGround(school,parkCells,concreteYard);
-  for(const {points,uv,floorMaterial} of outdoorFloorRuns.values()){
-    const groundMesh=new T.BufferGeometry();
-    groundMesh.setAttribute('position',new T.Float32BufferAttribute(points,3));
-    groundMesh.setAttribute('uv',new T.Float32BufferAttribute(uv,2));groundMesh.computeVertexNormals();
-    const patch=new T.Mesh(groundMesh,floorMaterial);patch.receiveShadow=true;school.add(patch);
+  buildParkGround(school,parkCells,meadow);
+  // Grounding under furniture with a shared soft contact shadow, even on low settings.
+  const shadowTex=canvas(64,64),shadowCtx=shadowTex.getContext('2d');
+  const gradient=shadowCtx.createRadialGradient(32,32,0,32,32,32);
+  gradient.addColorStop(0,'rgba(0,0,0,.63)');gradient.addColorStop(.58,'rgba(0,0,0,.41)');gradient.addColorStop(1,'rgba(0,0,0,0)');
+  shadowCtx.fillStyle=gradient;shadowCtx.fillRect(0,0,64,64);
+  const shadeMat=new T.MeshBasicMaterial({map:new T.CanvasTexture(shadowTex),transparent:true,depthWrite:false});
+  const contact=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2);
+  contact.userData.pavement=true;
+  for(const {x,z,w,d,height} of obstacles){
+    if(!w||!d||height<.33||height>3.4||Math.min(w,d)<.12||Math.max(w,d)>2.1)continue;
+    const tx=Math.round(x/CELL),tz=Math.round(z/CELL);
+    if(erodedFloor.has(tx+','+tz)||reliefCell(tx,tz))continue;
+    batch(shadeMat,[x,.017,z],[w*3.06+.19,1,d*3.06+.19],0,contact);
   }
   for(const {mat,geo,records} of entries.values()){
     const instances=new T.InstancedMesh(geo,mat,records.length),obj=new T.Object3D();
@@ -463,7 +498,7 @@ function* assemble(container,quality){
     });
     instances.instanceMatrix.needsUpdate=true;
     instances.receiveShadow=true;
-    instances.castShadow=[palette.wall,palette.wallWarm,palette.trim,palette.steel,palette.structure,palette.ceiling,palette.desk].includes(mat);
+    instances.castShadow=[exposedFace,palette.wall,palette.wallWarm,palette.trim,palette.steel,palette.structure,palette.ceiling,palette.desk].includes(mat);
     school.add(instances);
   }
   const breaches=new T.InstancedMesh(brokenPlaster,palette.wallWarm,wallDamage.length);
@@ -486,7 +521,7 @@ function* assemble(container,quality){
     (from,to)=>lineClear(from.x,from.z,to.x,to.z,doorsClosed));
   effects.quality(quality);
   const cast=new T.Group();scene.add(cast);cast.visible=false;
-  const portraitFill=new T.HemisphereLight(0xf3e7d9,0x829197,1.08);cast.add(portraitFill);
+  const portraitFill=new T.HemisphereLight(0xe1edff,0x7b807f,.79);cast.add(portraitFill);
   const actors={};
   for(const name of ['PL1','PL2','Coronel','Professor','Ana Clara','Layan','Caio','Enzo','Kauã','Davi']){
     yield 70+Object.keys(actors).length;
@@ -501,7 +536,15 @@ function* assemble(container,quality){
   const dressing={};
   function platform(key,x,z,color){
     const set=new T.Group();set.position.copy(p(x,z));sets.add(set);dressing[key]=set;
-    box(set,surface(shade(color),'tile',{bump:.62,rough:.98,wet:true}),0,-.1,0,12,.2,8);return set;
+    const stageFloor=surface(shade(color),'flagstone',{bump:1.08,rough:.98,wet:true});
+    const surfaceGeo=new T.PlaneGeometry(12,8,40,32).rotateX(-Math.PI/2);
+    const {uv,position}=surfaceGeo.attributes;
+    for(let k=0;k<uv.count;k++){
+      const u=uv.getX(k)*4,v=uv.getY(k)*3;
+      uv.setXY(k,u,v);position.setY(k,.009*reliefAt('floor',u,v));
+    }
+    surfaceGeo.computeVertexNormals();
+    const mesh=new T.Mesh(surfaceGeo,stageFloor);mesh.receiveShadow=true;set.add(mesh);return set;
   }
   const police=platform('police',66,5,0x565951);
   box(police,palette.wall,0,1.8,-3.9,12,3.6,.2);box(police,palette.wall,-5.9,1.8,0,.21,3.6,8);
@@ -513,7 +556,7 @@ function* assemble(container,quality){
   const bedroom=platform('bedroom',66,13,0x4b4b49);
   box(bedroom,palette.wall,0,1.7,-3.8,12,3.4,.17);
   for(const [x,z,w,d] of [[-5.95,0,.19,8],[5.95,0,.19,8],[0,3.91,12,.18]])box(bedroom,palette.wall,x,1.7,z,w,3.4,d);
-  box(bedroom,palette.ceiling,0,3.42,0,12,.15,8);box(bedroom,palette.classroom,1.5,.26,-1.3,2.0,.53,3.0);
+  box(bedroom,palette.ceiling,0,3.42,0,12,.15,8);box(bedroom,palette.desk,1.5,.26,-1.3,2.0,.53,3.0);
   box(bedroom,shade(0x70596d),1.5,.60,-1.3,1.98,.19,2.96);box(bedroom,palette.white,1.5,.72,-2.35,1.75,.15,.58);
   const phone=new T.Group();
   phone.position.set(.25,1.0,-.83);phone.rotation.set(-.32,-.29,.045);bedroom.add(phone);
@@ -565,11 +608,11 @@ function* assemble(container,quality){
   const fallback=placeholder(),fallbackMovie=placeholder();enemy.add(fallback);movieCaio.add(fallbackMovie);
   const anims=new Map();
   const ready=new GLTFLoader().loadAsync('./assets/caio.glb').then(gltf=>{
-    const clips=[...gltf.animations,...caioClips()];
+    const clips=[...gltf.animations.filter(c=>c.name!=='Parado'),...caioClips(),watch()];
     for(const [host,old] of [[enemy,fallback],[movieCaio,fallbackMovie]]){
       host.remove(old);
       const model=clone(gltf.scene);host.add(model);
-      finishModels(model);
+      repairCostume(model);finishModels(model);
       model.scale.setScalar(caioScale);
       model.traverse(n=>{if(n.isMesh){n.frustumCulled=false;n.castShadow=true;n.receiveShadow=true;}});
       const mixer=new T.AnimationMixer(model);
@@ -652,9 +695,11 @@ function* assemble(container,quality){
     sets.visible=!!shot?.stage;
     landscape.visible=!shot?.stage;
     const garden=eastGrounds.has(grid[Math.round(active.z/CELL)]?.[Math.round(active.x/CELL)]);
-    scene.fog.density=shot?.campus?.010:shot?.019:securityIndex>=0?.032:garden?.012:.023;
-    flashlight.visible=(lit||infrared)&&!shot&&securityIndex<0&&voltageLevel>.005;
-    torch.visible=!!viewBody&&lit&&!infrared&&tapeLift<.03&&!shot&&securityIndex<0;
+    const openView=garden||shot?.campus||grid[Math.round(active.z/CELL)]?.[Math.round(active.x/CELL)]==='park';
+    fill.intensity=openView?.31:.13;
+    scene.fog.density=shot?.campus?.010:shot?.019:securityIndex>=0?.032:garden?.019:.034;
+    flashlight.visible=!!(lit||infrared)&&!shot&&securityIndex<0&&voltageLevel>.005;
+    torch.visible=!!viewBody&&!!lit&&!infrared&&tapeLift<.03&&!shot&&securityIndex<0;
 
     if(shot){
       const from=shot.from.clone(),to=shot.to.clone();
@@ -663,11 +708,11 @@ function* assemble(container,quality){
       if(shot.arrival){
         const carPosition=arrival.at(t);
         if(t<3.15){
-          from.set(33.4*CELL,1.12,48.5*CELL);
+          from.set((33.5-.31*t)*CELL,.94+.07*t,47.08*CELL);
           to.copy(carPosition);to.y=1.05;
         }else{
           const stop=T.MathUtils.smoothstep(t,5.3,8.4);
-          from.set(21.7*CELL+.5*stop,2.15+.42*stop,47.1*CELL-.8*stop);
+          from.set(22.55*CELL+.5*stop,1.49+.88*stop,46.26*CELL-.65*stop);
           to.set(T.MathUtils.lerp(carPosition.x,facadeX,stop*.72),1.08+2.36*stop,
             T.MathUtils.lerp(carPosition.z,facadeZ,stop*.68));
         }
@@ -718,7 +763,8 @@ function* assemble(container,quality){
       const level=.037+.963*T.MathUtils.smoothstep(range,.25,1.97);
       torchGain=T.MathUtils.damp(torchGain,level,level<torchGain?22:7,dt);
     }
-    flashlight.intensity=(attack?4.7:infrared?114:51*torchGain)*voltageLevel;
+    const nearSuit=enemy.visible?T.MathUtils.smoothstep(active.distanceTo(enemy.position),2.6,7.8):1;
+    flashlight.intensity=(attack?4.7:infrared?114:(8+43*nearSuit)*torchGain)*voltageLevel;
     flashlight.distance=infrared?30:25;flashlight.angle=attack?.78:infrared?.80:.40;
     if(attack){
       flashlight.position.y-=.26;
@@ -750,8 +796,8 @@ function* assemble(container,quality){
     if(name==='police'||name==='colonel'){
       dressing.police.visible=true;
       place('Coronel',66,4.31,.31);place('PL1',65.56,5.42,2.09);place('PL2',66.50,5.45,-2.15);
-      const target=who==='PL1'?[65.56,5.42,1.52]:who==='PL2'?[66.50,5.45,1.54]:[66,4.31,1.58];
-      const from=who==='PL1'?[66.03,5.20,1.63]:who==='PL2'?[66.07,5.19,1.64]:[66.32,4.91,1.65];
+      const target=who==='PL1'?[65.56,5.42,1.49]:who==='PL2'?[66.50,5.45,1.54]:[66,4.31,1.58];
+      const from=who==='PL1'?[66.06,5.27,1.59]:who==='PL2'?[66.07,5.19,1.64]:[66.32,4.91,1.65];
       return shot(from,target,{stage:true,fov:33,drift:new T.Vector3(.046,.012,.031)});
     }
     if(['arrival','exterior','anaOutside'].includes(name)){

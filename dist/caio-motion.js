@@ -74,3 +74,27 @@ function scare(){
   });
 }
 export const caioClips=()=>[gait(false),gait(true),scare()];
+
+// The feet stay planted. The head finds the player before the shoulders follow.
+export function watch(){
+  return clip('Parado',3.8,72,(u,rot)=>{
+    const slow=Math.sin(tau*u),tilt=ease(u,.015,.102)-ease(u,.58,.81);
+    const twitch=ease(u,.103,.121)-ease(u,.121,.171);
+    rot('Tórax',.066+.016*slow,-.07*tilt,-.023*slow);
+    rot('Cabeça',.086+.045*tilt,.051*tilt+.021*slow,-.049-.128*tilt+.034*twitch);
+    rot('Mandíbula',.082+.15*tilt+.031*slow+.028*twitch);
+    rot('Orelha ereta',.072*tilt,0,-.064*slow);
+    rot('Dobra da orelha',.053*slow+.06*twitch,0,.087*tilt);
+    for(const side of ['D','E']){
+      const s=side==='D'?-1:1;
+      rot('Braço.'+side,.039*s-.05,-.041*s,s*(.045+.025*slow));
+      rot('Antebraço.'+side,-.14+.07*s*slow);
+      rot('Mão.'+side,.081*slow,.13*s,.06*s);
+      for(let j=1;j<=4;j++){
+        const bend=.16+.07*Math.cos(tau*u+j*.67)+.15*tilt;
+        rot('Dedo '+j+' base.'+side,-bend,0,.02*s*(j-2.4));
+        rot('Dedo '+j+' ponta.'+side,-bend*.85);
+      }
+    }
+  });
+}

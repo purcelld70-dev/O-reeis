@@ -65,10 +65,22 @@ function fabricOf(color){
 }
 function garment(rows,waves=1,segments=28){
   const pos=[],uv=[],idx=[];
+  // Interpolate cross sections, adding folds where sleeves and fabric gather.
+  const panels=[];
+  rows.forEach((row,j)=>{
+    if(j){
+      const prev=rows[j-1],tight=Math.abs(row[0]-prev[0])<.065;
+      const fold=1+(tight?.027:.008)*waves*Math.sin(j*11);
+      panels.push([(row[0]+prev[0])/2,(row[1]+prev[1])*.5*fold,(row[2]+prev[2])*.5*fold,
+        ((row[3]||0)+(prev[3]||0))/2,((row[4]||0)+(prev[4]||0))/2]);
+    }
+    panels.push(row);
+  });
+  rows=panels;
   rows.forEach(([y,x,z,cx=0,cz=0],j)=>{
     for(let i=0;i<=segments;i++){
       const a=i*Math.PI*2/segments;
-      const wrinkle=1+waves*(.026*Math.sin(a*7+j*.97)+.013*Math.sin(a*14-j*.62));
+      const wrinkle=1+waves*(.019*Math.sin(a*7+j*.41)+.011*Math.sin(a*13-j*.36)+.009*Math.cos(j*2.9+a*3.0));
       pos.push(cx+Math.cos(a)*x*wrinkle,y,cz+Math.sin(a)*z*wrinkle);uv.push(i/segments,j/(rows.length-1));
     }
   });
@@ -103,7 +115,7 @@ function poreMap(){
 }
 function faceGeometry(color,role){
   const geometry=baseHead.clone(),pos=geometry.attributes.position,colors=[],jaw=[],blink=[],uv=[];
-  const skin=new T.Color(color),lip=new T.Color(0x954f4a),warm=new T.Color(0xb57361),crease=new T.Color(0x65443a);
+  const skin=new T.Color(color).multiplyScalar(.82),lip=new T.Color(0x954f4a),warm=new T.Color(0xb57361),crease=new T.Color(0x65443a);
   const profile=faceProfiles[role];
   for(let i=0;i<pos.count;i++){
     let x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
@@ -122,7 +134,12 @@ function faceGeometry(color,role){
     const beard=gaussian(y-.036,.034)*front*profile.beard*T.MathUtils.smoothstep(Math.abs(x),.006,.041);
     const ears=gaussian(y-.128,.052)*T.MathUtils.smoothstep(Math.abs(x),.071,.095)*.20;
     const lines=(profile.aged||0)*front*(gaussian(y-.176,.019)*.05+Math.max(0,Math.sin(y*995+x*19))*.028);
-    const tone=skin.clone().lerp(warm,cheek*.12+ears).lerp(lip,mouth*.59).lerp(crease,eye*.19+beard+lines);
+    const tone=skin.clone().lerp(warm,cheek*.12+ears).lerp(lip,mouth*.59).lerp(crease,eye*.37+beard+lines);
+    const stipple=.48+.52*Math.sin(x*1901+Math.sin(y*1162))*Math.sin(y*2223+z*192);
+    const lipLine=gaussian(y-.057,.0026)*gaussian(x,.028);
+    const temples=gaussian(y-.155,.082)*T.MathUtils.smoothstep(Math.abs(x),.055,.087);
+    const nostrils=gaussian(y-.087,.004)*gaussian(Math.abs(x)-.011,.006);
+    tone.multiplyScalar(1-front*(.13*temples+.36*lipLine+.38*nostrils+.66*beard*stipple+.19*eye));
     const variation=1+.006*Math.sin(i*14.777)+.019*Math.sin(x*431+y*41-z*114);
     colors.push(tone.r*variation,tone.g*variation,tone.b*variation);
     uv.push(.5+Math.atan2(x,z)/6.2831853,T.MathUtils.clamp((y+.012)/.285,0,1));
@@ -167,7 +184,8 @@ export function createActor(name,ghost=false,firstPerson=false){
   for(const s of [-1,1]){
     eyes.push(fitEye(skull,s,depth,faceProfiles[name].iris));
     const brow=[[.020,.1575],[.031,.162],[.043,.1628],[.054,.1597],[.061,.1558]];
-    strip(skull,eyebrow,brow.map(([x,y])=>[s*x,y,depth(s*x,y)+.0008]),.0017);
+    strip(skull,eyebrow,brow.map(([x,y])=>[s*x,y,depth(s*x,y)+.0008]),.00143);
+    strip(skull,eyebrow,brow.slice(0,4).map(([x,y])=>[s*x,y-.0017,depth(s*x,y-.0017)+.001]),.00085);
     if(info.glasses){
       const eyeglass=new T.TorusGeometry(.022,.002,6,22);
       object(skull,eyeglass,metal,s*.039,.143,.105,1.05,.63,1);
@@ -187,10 +205,16 @@ export function createActor(name,ghost=false,firstPerson=false){
     strip(body,cuffs,[[s*.171,1.34,.086],[s*.171,1.17,.067],[s*.147,.935,.056]],.00235);
   }
   if(info.uniform){
+    for(let k=0;k<5;k++){
+      const z=[.124,.142,.139,.128,.118][k];
+      oval(body,metal,.003,1.393-.093*k,z+.003,.0044,.0044,.0025);
+    }
     strip(body,cuffs,[[0,1.423,.111],[.003,1.265,.142],[.003,1.09,.108],[0,.92,.110]],.0052);
     for(const s of [-1,1]){
       const pocket=joint(body,s*.096,1.249,.109);pocket.rotation.y=s*.34;
       box(pocket,uniform,0,0,0,.098,.092,.012);
+      strip(pocket,cuffs,[[-.044,.019,.007],[-.043,-.039,.007],[0,-.044,.007],[.043,-.039,.007],[.044,.019,.007]],.0013);
+      strip(pocket,uniform,[[-.046,.034,.014],[0,.026,.014],[.046,.034,.014]],.0011);
       box(pocket,cuffs,0,.039,.009,.104,.026,.009);
       oval(pocket,metal,0,.037,.015,.004,.004,.002);
       box(body,belt,s*.151,.919,.063,.043,.068,.076);
@@ -213,7 +237,9 @@ export function createActor(name,ghost=false,firstPerson=false){
     box(body,metal,0,.915,.128,.057,.039,.018);
   }else if(info.student){
     const patch=ghost?spectral(0x5c8882):mat(0xd0c2a2);
-    box(body,patch,.092,1.328,.130,.041,.044,.008);
+    const crest=object(body,new T.PlaneGeometry(.064,.034),insignia('CADI'),.092,1.328,.126);
+    crest.rotation.y=.31;
+    strip(body,patch,[[.061,1.310,.132],[.095,1.297,.122],[.122,1.310,.110]],.0022);
     strip(body,cuffs,[[-.075,1.431,.086],[0,1.396,.120],[.079,1.431,.086]],.0042);
   }
   if(name==='Professor'){
@@ -232,6 +258,10 @@ export function createActor(name,ghost=false,firstPerson=false){
   const limbs=[];
   for(const s of [-1,1]){
     const arm=joint(body,s*.194,1.402,-.008);
+    if(info.uniform){
+      const insign=object(arm,new T.PlaneGeometry(.084,.035),insignia('CADI'),s*.075,-.073,0);
+      insign.rotation.y=s*Math.PI/2;
+    }
     const elbow=joint(arm,s*.018,-.265,.008);
     const wrist=joint(elbow,s*.009,-.226,.003);
     object(arm,garment([[.072,.006,.009,-s*.018],[.065,.028,.039,-s*.015],[.048,.053,.061,-s*.009],

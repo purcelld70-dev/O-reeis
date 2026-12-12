@@ -4,10 +4,10 @@ import * as T from 'three';
 const swatches=new Map();
 function swatch(kind){
   if(swatches.has(kind))return swatches.get(kind);
-  const c=document.createElement('canvas');c.width=c.height=128;
-  const a=c.getContext('2d'),im=a.createImageData(128,128);
+  const c=document.createElement('canvas');c.width=c.height=256;
+  const a=c.getContext('2d'),im=a.createImageData(256,256);
   let seed=38475;
-  for(let y=0;y<128;y++)for(let x=0;x<128;x++){
+  for(let y=0;y<256;y++)for(let x=0;x<256;x++){
     const r=((seed=Math.imul(1664525,seed)+1013904223|0)>>>0)/4294967296;
     let value=241+6*r;
     if(kind==='woven')value-=((x+(y>>1))%4===0?19:0)+(y%3===0?9:0);
@@ -15,9 +15,19 @@ function swatch(kind){
     else if(kind==='grained')value-=9*Math.sin(x*.33+3*Math.sin(y*Math.PI/64))+r*5;
     else if(kind==='skin')value=250-3*r;
     else value-=6*Math.cos((x+y)*Math.PI/16)+r*14;
-    const i=(x+128*y)*4;im.data[i]=im.data[i+1]=im.data[i+2]=value;im.data[i+3]=255;
+    const stain=Math.sin(.049*x+.31*Math.cos(.074*y))*Math.sin(y*.074-x*.0245);
+    if(kind!=='skin')value-=Math.max(0,stain)*19+(r<.005?32:0);
+    const i=(x+256*y)*4;im.data[i]=im.data[i+1]=im.data[i+2]=value;im.data[i+3]=255;
   }
   a.putImageData(im,0,0);
+  if(kind==='brushed'||kind==='grained'){
+    for(let i=0;i<115;i++){
+      const x=(i*79)%256,y=(i*113)%256;
+      a.strokeStyle=i%3?'rgba(56,40,31,.35)':'rgba(255,251,230,.48)';
+      a.lineWidth=.33+i%4*.18;a.beginPath();a.moveTo(x,y);
+      a.lineTo(x+Math.sin(i)*11,y+(kind==='grained'?21:3)*Math.cos(i));a.stroke();
+    }
+  }
   const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;
   tex.name='Acabamento · '+kind;swatches.set(kind,tex);return tex;
 }

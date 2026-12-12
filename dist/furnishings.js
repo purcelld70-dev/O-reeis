@@ -139,6 +139,9 @@ export function furnishCampus(batch,obstacles,m){
       piece(m.wood,x,y+.035,0,.23,.06,.19);
       piece(m.brass,x,y+.14,0,.045,.17,.045,m.cyl);
       piece(m.brass,x,y+.26,0,.18,.15,.18,sphere);
+      for(const side of [-1,1])piece(m.brass,x+side*.10,y+.27,0,.093,.118,.10,ring,0,-side*.25);
+      piece(m.dark,x,y+.338,0,.15,.006,.15,m.cyl);
+      piece(m.brass,x,y+.036,.099,.145,.027,.004);
       piece(m.brass,x,y+.32,0,.196,.034,.19,m.cyl);
     }
     solid(2.23,.53,1.95);
@@ -173,9 +176,11 @@ export function furnishCampus(batch,obstacles,m){
       desks.forEach(([x,z],i)=>{
         if((i+classroomIndex)%4||clueSpots.some(([cx,cz])=>Math.hypot(x-cx,z-cz)<.45))return;
         aim(x,z,(i%3-1)*.09);
-        piece(m.green,.09,.938,.025,.27,.025,.21);
-        piece(m.paper,.09,.955,.025,.25,.012,.194);
-        piece(m.wood,-.12,.936,.061,.012,.012,.145);
+        piece(m.green,.09,.911,.025,.27,.014,.21);
+        piece(m.paper,.09,.924,.025,.25,.012,.194);
+        for(const x of [-.028,.208])piece(m.wood,x,.93,.025,.006,.006,.20);
+        piece(m.caution,-.12,.911,.031,.012,.157,.012,m.cyl,Math.PI/2);
+        piece(m.steel,-.12,.911,.115,.012,.017,.012,m.cyl,Math.PI/2);
       });
       classroomIndex++;
     }

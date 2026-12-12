@@ -21,3 +21,20 @@ Madeira envernizada e metal de arquivo: Wood Table 001 e Metal Plate 02, Poly Ha
 https://polyhaven.com/a/wood_table_001
 https://polyhaven.com/a/metal_plate_02
 As estampas do herbário do cacau, fases da Lua e elevação do colégio foram desenhadas para esta versão.
+
+Reboco úmido, alvenaria e casca das árvores — Poly Haven, CC0.
+Cor, normais OpenGL, oclusão/rugosidade e amostras de altura para a geometria.
+https://polyhaven.com/a/worn_mossy_plasterwall
+https://polyhaven.com/a/damaged_plaster
+https://polyhaven.com/a/bark_brown_02
+
+Pisos, vegetação e rochas — Poly Haven, CC0 1.0. Mapas convertidos para WebP, alturas reamostradas.
+flagstone — https://polyhaven.com/a/worn_tile_floor
+turf — https://polyhaven.com/a/grass_ground
+leaf-lawn — https://polyhaven.com/a/leafy_grass
+footpath — https://polyhaven.com/a/grass_path_2
+gym — https://polyhaven.com/a/concrete_floor_painted
+stone — https://polyhaven.com/a/rock_face_03
+tarmac — https://polyhaven.com/a/asphalt_04
+pavers — https://polyhaven.com/a/concrete_pavement_02
+sprig — https://polyhaven.com/a/tree_small_02

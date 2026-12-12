@@ -1,5 +1,140 @@
 [
   {
+    "file": "66-vigia.jpg",
+    "title": "Caio na ala leste",
+    "en": "Caio in the east wing",
+    "group": "hall",
+    "source": "WebGL",
+    "preview": true,
+    "park": false
+  },
+  {
+    "file": "67-olhos.jpg",
+    "title": "As costuras da máscara",
+    "en": "Stitches in the mask",
+    "group": "details",
+    "source": "WebGL",
+    "preview": true,
+    "park": false
+  },
+  {
+    "file": "68-vazio.jpg",
+    "title": "Depois do apagão",
+    "en": "After the blackout",
+    "group": "hall",
+    "source": "WebGL",
+    "preview": true,
+    "park": false
+  },
+  {
+    "file": "69-piso.jpg",
+    "title": "Entrada · ladrilhos soltos",
+    "en": "Entrance · loose tiles",
+    "group": "hall",
+    "source": "WebGL",
+    "preview": true,
+    "park": false
+  },
+  {
+    "file": "70-janela.jpg",
+    "title": "Chuva no vidro da sala 4A",
+    "en": "Rain on the classroom window",
+    "group": "class",
+    "source": "WebGL",
+    "preview": true,
+    "park": false
+  },
+  {
+    "file": "71-quadro.jpg",
+    "title": "A última aula de Ciências",
+    "en": "The last science class",
+    "group": "class",
+    "source": "WebGL",
+    "preview": true,
+    "park": false
+  },
+  {
+    "file": "72-estante.jpg",
+    "title": "Sala 2B · acervo escolar",
+    "en": "Room 2B · library shelf",
+    "group": "class",
+    "source": "WebGL",
+    "preview": true,
+    "park": false
+  },
+  {
+    "file": "73-quadra2.jpg",
+    "title": "Quadra · pintura gasta",
+    "en": "Court · worn paint",
+    "group": "common",
+    "source": "WebGL",
+    "preview": true,
+    "park": false
+  },
+  {
+    "file": "74-parque2.jpg",
+    "title": "Parquinho · poça de lama",
+    "en": "Playground · mud puddle",
+    "group": "common",
+    "source": "WebGL",
+    "preview": true,
+    "park": true
+  },
+  {
+    "file": "75-gramado.jpg",
+    "title": "Parquinho · gira-gira",
+    "en": "Playground · merry-go-round",
+    "group": "common",
+    "source": "WebGL",
+    "preview": true,
+    "park": true
+  },
+  {
+    "file": "76-trilha.jpg",
+    "title": "Trilha do bosque",
+    "en": "Grove path",
+    "group": "outside",
+    "source": "WebGL",
+    "preview": true,
+    "park": true
+  },
+  {
+    "file": "77-placa.jpg",
+    "title": "Placa do recreio",
+    "en": "Weathered sign",
+    "group": "outside",
+    "source": "WebGL",
+    "preview": true,
+    "park": true
+  },
+  {
+    "file": "78-pomar.jpg",
+    "title": "Pomar sob a lua",
+    "en": "Moonlit orchard",
+    "group": "outside",
+    "source": "WebGL",
+    "preview": true,
+    "park": true
+  },
+  {
+    "file": "79-chegada.jpg",
+    "title": "Chegada da viatura",
+    "en": "Patrol car arrival",
+    "group": "cutscene",
+    "source": "WebGL",
+    "preview": true,
+    "park": false
+  },
+  {
+    "file": "80-policia.jpg",
+    "title": "Depoimento do inspetor",
+    "en": "Inspector’s statement",
+    "group": "cutscene",
+    "source": "WebGL",
+    "preview": true,
+    "park": false
+  },
+  {
     "title": "Capela",
     "group": "special",
     "file": "01-chapel.jpg"

@@ -79,6 +79,14 @@ export function fieldTorch(camera,palette){
   drum(metal,.043,.042,.020,.132);ring(rubber,.040,.003,.143);
   piece(metal,new T.BoxGeometry(.012,.008,.116),.019,.037,.039);
   piece(rubber,new T.BoxGeometry(.020,.012,.029),-.009,.042,-.049);
+  const copper=new T.MeshStandardMaterial({color:0xac854f,metalness:.54,roughness:.45,emissive:0x271a09,emissiveIntensity:.33});
+  metal.emissive.setHex(0x26313a);metal.emissiveIntensity=.25;
+  ring(copper,.057,.0018,-.139);ring(copper,.041,.001,-.024);
+  for(let i=0;i<12;i++){
+    const a=i*Math.PI/6;
+    piece(rubber,new T.BoxGeometry(.006,.01,.026).rotateZ(a),-.055*Math.sin(a),.055*Math.cos(a),-.155);
+  }
+  for(let i=0;i<4;i++)piece(copper,new T.BoxGeometry(.012,.001,.0014),-.009,.048,-.057+i*.005);
   for(const [mat,geos] of groups){const merged=mergeGeometries(geos);root.add(new T.Mesh(merged,mat));for(const geo of geos)geo.dispose();}
   const emitter=new T.Object3D();emitter.position.z=-.173;root.add(emitter);
   return {root,emitter,pose(reach){

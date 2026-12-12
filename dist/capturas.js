@@ -1,7 +1,8 @@
 import {setLanguage} from './locale.js';
 try{setLanguage(JSON.parse(localStorage.getItem('fnac1-settings-v1'))?.language);}catch{setLanguage('pt-BR');}
+const en=document.documentElement.lang.startsWith('en');
 const groups={
-  all:'Todas',recreacao:'Recreação',class:'Salas de aula',common:'Áreas comuns',admin:'Administração',bath:'Banheiros',
+  all:'Todas',previas:en?'New photos':'Prévias',recreacao:'Recreação',class:'Salas de aula',common:'Áreas comuns',admin:'Administração',bath:'Banheiros',
   special:'Áreas especiais',hall:'Entrada e corredores',outside:'Fachada',cutscene:'Cutscenes',details:'Detalhes',
 };
 const filters=document.querySelector('#archive-filters');
@@ -24,8 +25,9 @@ try{
   const images=await response.json();
   const cards=images.map(item=>{
     const card=document.createElement('button');card.className='archive-tile';
-    card.dataset.group=item.group;
-    card.dataset.recreacao=String(/^\d+-(park|aventura|bosque|pomar|lama|montes|detalhe-tunel)\.jpg$/.test(item.file));
+    if(en&&item.en)item.title=item.en;
+    card.dataset.group=item.group;card.dataset.preview=String(!!item.preview);
+    card.dataset.recreacao=String(!!item.park||/^\d+-(park|aventura|bosque|pomar|lama|montes|detalhe-tunel)\.jpg$/.test(item.file));
     const img=document.createElement('img');
     img.src='./capturas/'+item.file;img.alt='';img.loading='lazy';
     img.width=832;img.height=468;
@@ -38,7 +40,7 @@ try{
   function filter(key){
     let visible=0;
     for(const card of cards){
-      const matches=key==='all'||card.dataset.group===key||(key==='recreacao'&&card.dataset.recreacao==='true');
+      const matches=key==='all'||(key==='previas'&&card.dataset.preview==='true')||card.dataset.group===key||(key==='recreacao'&&card.dataset.recreacao==='true');
       card.hidden=!matches;if(matches)visible++;
     }
     for(const button of filters.children)button.setAttribute('aria-pressed',String(button.dataset.group===key));
@@ -46,10 +48,11 @@ try{
   }
   for(const [key,label] of Object.entries(groups)){
     const button=document.createElement('button');button.textContent=label;
-    button.dataset.group=key;button.onclick=()=>filter(key);
+    button.dataset.group=key;button.onclick=()=>{history.replaceState(null,'','#'+key);filter(key);};
     filters.append(button);
   }
-  filter(document.location.hash==='#recreacao'?'recreacao':'all');
+  const fromHash=()=>filter(Object.hasOwn(groups,location.hash.slice(1))?location.hash.slice(1):'all');
+  fromHash();window.addEventListener('hashchange',fromHash);
 }catch{
   count.textContent='Não foi possível carregar a galeria.';
 }
