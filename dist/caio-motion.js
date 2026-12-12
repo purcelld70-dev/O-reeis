@@ -17,19 +17,21 @@ function clip(name,duration,samples,evaluate){
   const tracks=Array.from(channels,([key,values])=>key.endsWith('.position')?new T.VectorKeyframeTrack(key,times,values):new T.QuaternionKeyframeTrack(key,times,values));
   return new T.AnimationClip(name,duration,tracks);
 }
+// Neutral distances in the revised GLB, before applying the global costume scale.
+const hipHeight=1.126,thighLength=.460,shinLength=.439;
 function leg(side,forward,height,pelvis,foot,rotate){
-  const down=1.220+pelvis-(.193+height),reach=Math.min(1.025,Math.hypot(down,forward));
-  const knee=Math.acos(T.MathUtils.clamp((reach*reach-.52*.52-.507*.507)/(2*.52*.507),-1,1));
-  const thigh=-Math.atan2(forward,down)-Math.atan2(.507*Math.sin(knee),.52+.507*Math.cos(knee));
+  const down=1.111+pelvis-(.212+height),reach=Math.min(thighLength+shinLength-.001,Math.hypot(down,forward));
+  const knee=Math.acos(T.MathUtils.clamp((reach*reach-thighLength**2-shinLength**2)/(2*thighLength*shinLength),-1,1));
+  const thigh=-Math.atan2(forward,down)-Math.atan2(shinLength*Math.sin(knee),thighLength+shinLength*Math.cos(knee));
   rotate('Coxa.'+side,thigh+.013);rotate('Canela.'+side,knee-.054);
   rotate('Pé.'+side,foot-thigh-knee+.041);
 }
 function gait(running){
-  const duration=running?.72:1.04,stance=running?.43:.61,travel=running?1.34:1.01;
+  const duration=running?.72:1.04,stance=running?.43:.61,travel=running?1.205:.928;
   return clip(running?'Correndo':'Andando',duration,40,(u,rot,move)=>{
     const angle=tau*u,beat=Math.cos(2*angle-.45);
     const pelvis=(running?-.186:-.085)+(running?.055:.028)*beat;
-    move('Quadril',Math.sin(angle)*(running?.023:.046),1.235+pelvis,0);
+    move('Quadril',Math.sin(angle)*(running?.023:.046),hipHeight+pelvis,0);
     rot('Quadril',0,.072*Math.sin(angle),-.040*Math.sin(angle));
     rot('Tórax',running?.235+.055*beat:.055+.022*beat,-.135*Math.sin(angle),.055*Math.sin(angle));
     rot('Cabeça',running?-.16-.045*beat:-.03-.023*beat,.065*Math.sin(angle-.28),-.042*Math.sin(angle-.17));
@@ -54,7 +56,7 @@ function scare(){
     const t=u*1.62,brace=ease(t,0,.27)*(1-ease(t,.30,.55)),hit=ease(t,.30,.56),settle=ease(t,.65,1.32);
     const echo=Math.sin((t-.53)*23)*Math.exp(-Math.max(0,t-.53)*7)*hit;
     const pelvis=-.135*brace-.11*hit+.033*settle;
-    move('Quadril',-.032*brace+.035*hit,1.235+pelvis,.06*hit);
+    move('Quadril',-.032*brace+.035*hit,hipHeight+pelvis,.06*hit);
     rot('Tórax',-.18*brace+.37*hit-.088*settle,.19*brace-.14*hit,-.09*hit);
     rot('Cabeça',.16*brace-.29*hit+.05*echo,-.24*brace+.20*hit-.13*settle,.086*hit);
     rot('Mandíbula',.075+.05*brace+1.03*ease(t,.38,.58)-.22*settle+.09*echo);
@@ -81,14 +83,15 @@ export function watch(){
     const slow=Math.sin(tau*u),tilt=ease(u,.015,.102)-ease(u,.58,.81);
     const twitch=ease(u,.103,.121)-ease(u,.121,.171);
     rot('Tórax',.066+.016*slow,-.07*tilt,-.023*slow);
-    rot('Cabeça',.086+.045*tilt,.051*tilt+.021*slow,-.049-.128*tilt+.034*twitch);
-    rot('Mandíbula',.082+.15*tilt+.031*slow+.028*twitch);
+    rot('Cabeça',-.009+.023*tilt,.051*tilt+.021*slow,.036+.053*tilt+.028*twitch);
+    rot('Mandíbula',.021+.045*tilt+.018*slow+.042*twitch);
     rot('Orelha ereta',.072*tilt,0,-.064*slow);
     rot('Dobra da orelha',.053*slow+.06*twitch,0,.087*tilt);
     for(const side of ['D','E']){
       const s=side==='D'?-1:1;
-      rot('Braço.'+side,.039*s-.05,-.041*s,s*(.045+.025*slow));
-      rot('Antebraço.'+side,-.14+.07*s*slow);
+      // One hand advances while the other hangs below the cuff.
+      rot('Braço.'+side,s<0?-.115+.036*slow:.023,-.035*s,s*((s<0?.099:.018)+.019*slow));
+      rot('Antebraço.'+side,s<0?-.38-.085*tilt:-.115+.052*slow);
       rot('Mão.'+side,.081*slow,.13*s,.06*s);
       for(let j=1;j<=4;j++){
         const bend=.16+.07*Math.cos(tau*u+j*.67)+.15*tilt;

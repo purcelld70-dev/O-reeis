@@ -2,7 +2,7 @@ import {CELL,W,H,grid,edgeWall,thresholds,wallMount,exitCell,classroomDesks} fro
 export {CELL,CEILING,W,H,grid,zones,zoneLabels,roomLayouts,roomTypes,roomEntrances,openAir,
   edgeWall,pitchDimensions,exitCell,officeApproach,officeRetreat,patrolPoints,CHAIR_HEIGHT,classroomDesks} from './layout.js';
 // The standing suit spans 2.66 metres in the source mesh. Its shoulders span about 1.02 m.
-export const caioScale=1.33,caioRadius=.72;
+export const caioScale=1.25,caioRadius=.72;
 const doorways=Object.values(thresholds).flat();
 export function clearForSuit(x,z){
   return !doorways.some(({at,dx})=>Math.abs(x-at[0]*CELL)<(dx?.48:1.0)+caioRadius

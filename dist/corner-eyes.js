@@ -7,7 +7,7 @@ export function cornerEyes(scene){
   p.fillStyle=b;p.fillRect(0,0,64,64);
   const material=new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthTest:true,depthWrite:false,toneMapped:false,blending:T.AdditiveBlending});
   const lens=new T.PlaneGeometry(.18,.14);
-  for(const side of [-1,1]){const m=new T.Mesh(lens,material);m.position.set(side*.115,side*.005,0);root.add(m);}
+  for(const side of [-1,1]){const m=new T.Mesh(lens,material);m.position.set(side*.149,side*.005,0);root.add(m);}
   return (x=0,z=0,yaw=0,opacity=0,height=2.89)=>{
     root.visible=opacity>.005;
     if(root.visible){root.position.set(x,height,z);root.rotation.y=yaw;material.opacity=opacity;}

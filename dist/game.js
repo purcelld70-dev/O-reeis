@@ -500,7 +500,7 @@ function tickAI(dt,closed,elapsed=dt){
     a.x=x;a.z=z;
     if(kind==='eyes'){
       const opacity=T.MathUtils.smoothstep(e.age,0,.16)*(1-T.MathUtils.smoothstep(t,.85,1));
-      world.spectralEyes?.(x,z,Math.atan2(pos.x-x,pos.z-z),opacity,2.84-.17*t);
+      world.spectralEyes?.(x,z,Math.atan2(pos.x-x,pos.z-z),opacity,2.63-.17*t);
     }else{
       if(t>0)world.play(world.enemy,'Andando');
       world.enemy.position.set(x,groundY(x,z),z);world.enemy.rotation.y=Math.atan2(path.ex-path.x,path.ez-path.z);

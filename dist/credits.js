@@ -17,7 +17,7 @@ export function creditList(){
 export function endingSequence(roll,card,audio,onEnd){
   roll.replaceChildren();card.hidden=true;roll.hidden=false;
   const film=document.createElement('div');film.className='credit-film';
-  for(const file of ['59-caio-escala.jpg','50-bote.jpg']){
+  for(const file of ['66-vigia.jpg','67-olhos.jpg']){
     const img=new Image();img.src='./capturas/'+file;img.alt='Caio';film.append(img);
   }
   roll.append(film,creditList());

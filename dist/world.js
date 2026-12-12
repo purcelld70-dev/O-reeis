@@ -608,7 +608,10 @@ function* assemble(container,quality){
   const fallback=placeholder(),fallbackMovie=placeholder();enemy.add(fallback);movieCaio.add(fallbackMovie);
   const anims=new Map();
   const ready=new GLTFLoader().loadAsync('./assets/caio.glb').then(gltf=>{
-    const clips=[...gltf.animations.filter(c=>c.name!=='Parado'),...caioClips(),watch()];
+    // Keep one action per name, even when a cached GLB also includes the runtime clips.
+    const actions=new Map(gltf.animations.map(c=>[c.name,c]));
+    for(const motion of [...caioClips(),watch()])actions.set(motion.name,motion);
+    const clips=[...actions.values()];
     for(const [host,old] of [[enemy,fallback],[movieCaio,fallbackMovie]]){
       host.remove(old);
       const model=clone(gltf.scene);host.add(model);
@@ -634,8 +637,8 @@ function* assemble(container,quality){
   }
   function facePoint(host,out){
     const head=host.getObjectByName('Cabeça');
-    if(head)return head.localToWorld(out.set(0,.18,.14));
-    return out.copy(host.position).add(new T.Vector3(0,1.93*caioScale,0));
+    if(head)return head.localToWorld(out.set(0,.187,.16));
+    return out.copy(host.position).add(new T.Vector3(0,2.067*caioScale,0));
   }
   function turn(host,from,to){host.rotation.y=Math.atan2(to.x-from.x,to.z-from.z);}
   function place(name,x,z,face=0,walk=false){

@@ -1,4 +1,5 @@
 export const english={
+  "VER CAIO EM 3D": "VIEW CAIO IN 3D",
   "BAIXAR 15 PRÉVIAS": "DOWNLOAD 15 PREVIEWS",
   "Caio sob a luz fria do corredor da ala leste": "Caio under the cold light in the east wing",
   "A bateria da lanterna acabou.": "The flashlight battery is empty.",

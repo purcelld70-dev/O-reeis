@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080e13">
+<title>Caio em 3D · Caio Murder Adventure 1</title>
+<link rel="stylesheet" href="./caio.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
+</head>
+<body>
+<header><a href="./" data-en="← GAME">← JOGO</a><span>CAIO MURDER ADVENTURE 1</span><a class="download" href="./assets/caio.glb" download="Caio.glb" data-en="↓ DOWNLOAD GLB">↓ BAIXAR GLB</a></header>
+<main>
+ <div id="stage" tabindex="0" aria-label="Modelo de Caio. Use as setas para girar."></div>
+ <div class="legend"><div class="id">CADI &nbsp; / &nbsp; Nº 019</div><h1>CAIO</h1><p data-en="School mascot">Mascote do colégio</p></div>
+ <div id="wait" role="status" data-en="Loading costume…">Carregando a fantasia…</div>
+ <div class="angles"><button id="back" aria-label="Girar à esquerda">‹</button><span data-en="DRAG TO ROTATE">ARRASTE PARA GIRAR</span><button id="forward" aria-label="Girar à direita">›</button></div>
+</main>
+<footer>
+ <div class="player">
+  <button id="pause" type="button" aria-label="Pausar">Ⅱ</button>
+  <select id="take" aria-label="Animação" disabled><option data-en="Still">Parado</option></select>
+  <input type="range" min="0" max="1000" step="1" value="0" aria-label="Posição da animação" id="scrub">
+  <button id="zoom" data-en="Face">Rosto</button>
+  <button id="reset" data-en="Reset">Restaurar</button>
+ </div>
+</footer>
+<script type="module" src="./caio-view.js"></script>
+</body></html>
